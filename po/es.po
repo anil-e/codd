@@ -9,7 +9,7 @@ msgstr ""
 "Project-Id-Version: codd\n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: 2026-10-25 16:18+0100\n"
-"PO-Revision-Date: 2026-11-25 20:51+0000\n"
+"PO-Revision-Date: 2026-11-30 08:17+0000\n"
 "Last-Translator: fserrador <fserrador@users.noreply.hosted.weblate.org>\n"
 "Language-Team: Spanish <https://hosted.weblate.org/projects/codd/ui/es/>\n"
 "Language: es\n"
@@ -108,7 +108,7 @@ msgstr "Mostrar objetos"
 
 #: src/window_content.rs:1189
 msgid "Commit or discard pending table edits first."
-msgstr ""
+msgstr "Efectúa o descarta primero la tabla de pendientes."
 
 #: src/window_content.rs:1260
 msgid "Waiting for the file operation before disconnecting."
@@ -352,7 +352,7 @@ msgid "Some SQL Recovery Files Could Not Be Restored"
 msgstr "Algunos archivos de recuperación SQL no pudieron ser restaurados"
 
 #: src/window_content/documents/dialogs.rs:190
-#, rust-format
+#, fuzzy, rust-format
 msgid ""
 "One recovery file could not be restored. Valid recovery files were processed "
 "normally, and the unreadable file was left untouched."
@@ -360,7 +360,11 @@ msgid_plural ""
 "{count} recovery files could not be restored. Valid recovery files were "
 "processed normally, and the unreadable files were left untouched."
 msgstr[0] ""
+"Un archivo de recuperación no está restaurado. Los archivos de recuperación "
+"válidos se procesaron con normalidad y el archivo ilegible se dejó intacto."
 msgstr[1] ""
+"Los {count} archivos de recuperación válidos se procesaron con normalidad y "
+"el archivo ilegible se dejó intacto."
 
 #: src/window_content/documents/dialogs.rs:203
 msgid "See the application logs for the remaining recovery warnings."
