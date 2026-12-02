@@ -9,7 +9,7 @@ msgstr ""
 "Project-Id-Version: codd\n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: 2026-10-25 16:18+0100\n"
-"PO-Revision-Date: 2026-11-30 08:17+0000\n"
+"PO-Revision-Date: 2026-12-02 07:44+0000\n"
 "Last-Translator: fserrador <fserrador@users.noreply.hosted.weblate.org>\n"
 "Language-Team: Spanish <https://hosted.weblate.org/projects/codd/ui/es/>\n"
 "Language: es\n"
@@ -17,7 +17,7 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=n != 1;\n"
-"X-Generator: Weblate 2026.12.dev0\n"
+"X-Generator: Weblate 2026.12.1.dev0\n"
 
 #: src/menus.rs:11
 msgid "_New Connection"
@@ -369,70 +369,79 @@ msgstr[1] ""
 #: src/window_content/documents/dialogs.rs:203
 msgid "See the application logs for the remaining recovery warnings."
 msgstr ""
+"Consulte las bitácoras de la aplicación para las advertencias de "
+"recuperación restantes."
 
 #: src/window_content/documents/dialogs.rs:218
 msgid "Reload SQL File?"
-msgstr ""
+msgstr "¿Recargo el archivo SQL?"
 
 #: src/window_content/documents/dialogs.rs:220
 msgid "Reloading discards your unsaved changes and cannot be undone."
-msgstr ""
+msgstr "Recargar descarta sus cambios no guardados y no puede deshacerse."
 
 #: src/window_content/documents/dialogs.rs:225 src/window_content/tabs.rs:103
 #: src/ui/components/editor.rs:422
 msgid "Reload"
-msgstr ""
+msgstr "Recargar"
 
 #: src/window_content/documents/dialogs.rs:252
 msgid "Opening SQL File Failed"
-msgstr ""
+msgstr "Apertura de Archivo SQL Incorrecta"
 
 #: src/window_content/documents/dialogs.rs:255
 #: src/window_content/documents/dialogs.rs:369
 msgid "Retry"
-msgstr ""
+msgstr "Reintentar"
 
 #: src/window_content/documents/dialogs.rs:281
 msgid "Saving SQL File Failed"
-msgstr ""
+msgstr "Guardado Incorrecto de Archivo SQL"
 
 #: src/window_content/documents/dialogs.rs:284
 msgid "Check the file permissions or use Save As to choose another location."
 msgstr ""
+"Compruebe los permisos del archivo o utilice Guardar Como para elegir otro "
+"lugar."
 
 #: src/window_content/documents/dialogs.rs:289
 #: src/window_content/documents/dialogs.rs:316 src/window_content/tabs.rs:102
 #: src/ui/components/editor.rs:424
 msgid "Save As"
-msgstr ""
+msgstr "Guardar Como"
 
 #: src/window_content/documents/dialogs.rs:311
 msgid "File Changed on Disk"
-msgstr ""
+msgstr "Archivo Guardado en Disco"
 
 #: src/window_content/documents/dialogs.rs:312
 msgid ""
 "The file was changed, deleted, or cannot be verified. Save a copy, or "
 "explicitly replace the latest verified version."
 msgstr ""
+"El archivo fue modificado, eliminado, o no puede ser verificado. Guarde una "
+"copia, o remplace explícitamente la última versión verificada."
 
 #: src/window_content/documents/dialogs.rs:321
 msgid "Overwrite"
-msgstr ""
+msgstr "Sobrescribir"
 
 #: src/window_content/documents/dialogs.rs:325
 msgid "Recreate File"
-msgstr ""
+msgstr "Recrear Archivo"
 
 #: src/window_content/documents/dialogs.rs:364
 msgid ""
 "The file was saved, but newer edits cannot be recovered after a crash. Retry "
 "before removing the scratch-session backup."
 msgstr ""
+"El archivo fue guardado, pero la edición más nueva no puede ser recuperada "
+"tras el cuelgue. Re‐intente antes de retirar el respaldo de la sesión "
+"colgada."
 
 #: src/window_content/documents/dialogs.rs:368
 msgid "Keep Editing Without Recovery"
-msgstr ""
+msgstr "Conservar Edición Sin Recuperar"
 
 #: src/window_content/object_actions.rs:88
 msgid "Choose a new name for this database object."
@@ -725,7 +734,7 @@ msgstr ""
 
 #: src/window_content/tabs.rs:90 src/ui/components/sidebar.rs:535
 msgid "Open in New Tab"
-msgstr ""
+msgstr "Abrir en Lengüeta Nueva"
 
 #: src/window_content/tabs.rs:96
 msgid "Close Other Tabs"
@@ -739,12 +748,16 @@ msgstr "Cerrar todas"
 msgid ""
 "This recovered script has no writable file target. Use Save As to keep it."
 msgstr ""
+"Este guion recuperado tiene archivo destino no escribible. Utilice Guardar "
+"Como para conservarlo."
 
 #: src/window_content/tabs.rs:553
 msgid ""
 "The file changed on disk or is unavailable. Reload to read the latest "
 "version."
 msgstr ""
+"El archivo cambiado en el disco o es indisponible. Recargue para leer la "
+"versión más última."
 
 #: src/window_content/tabs.rs:753 src/models/completion.rs:423
 #: src/ui/components/table_browser.rs:1634 src/ui/components/table_view.rs:665
@@ -1418,12 +1431,12 @@ msgstr "Mostrar o editar filtros"
 #: src/ui/components/table_browser.rs:401
 #: src/ui/components/table_browser/refresh.rs:77
 msgid "Refresh failed. Displayed rows may be stale."
-msgstr ""
+msgstr "Refresco incorrecto. Las filas exhibidas pueden estar viciadas."
 
 #: src/ui/components/table_browser.rs:490
 #: src/ui/components/table_browser/editing.rs:295
 msgid "Commit"
-msgstr ""
+msgstr "Efectuar"
 
 #: src/ui/components/table_browser.rs:512
 msgid "First page"
@@ -1463,18 +1476,25 @@ msgid ""
 "Row {row} was changed or deleted by another transaction. No changes were "
 "saved. Discard and reload before editing again."
 msgstr ""
+"La fila {row} fue modificada o eliminada por otra transacción. Ningún cambio "
+"fue guardado. Descarte y recargue antes de editar de nuevo."
 
 #: src/ui/components/table_browser.rs:970
 msgid ""
 "The connection was lost while confirming the transaction. The changes may "
 "already be saved. Do not retry; discard and reload to check the database."
 msgstr ""
+"La conexión fue perdida mientras confirma la transacción. Los cambios ya "
+"pueden ser guardados. No reintente; descarte y recargue para comprobar la "
+"base de datos."
 
 #: src/ui/components/table_browser.rs:974
 msgid ""
 "The changes could not be saved. All updates were rolled back. Correct the "
 "values and try again."
 msgstr ""
+"Los cambios no pudieron ser guardados. Todas las actualizaciones fueron "
+"restauradas. Corrija los valores e intente de nuevo."
 
 #: src/ui/components/table_browser.rs:1161
 msgid "Loading table failed"
@@ -1494,7 +1514,7 @@ msgstr "Fila insertada."
 
 #: src/ui/components/table_browser.rs:1336
 msgid "Row duplicated."
-msgstr ""
+msgstr "Fila duplicada."
 
 #: src/ui/components/table_browser.rs:1375
 msgid "Row deleted."
@@ -1541,7 +1561,7 @@ msgstr "Editar valor"
 #: src/ui/components/table_browser.rs:1841
 #: src/ui/components/table_browser/insert_row.rs:251
 msgid "Duplicate Row"
-msgstr ""
+msgstr "Duplicar Fila"
 
 #: src/ui/components/table_browser.rs:1851
 msgid "Copy Displayed Page"
@@ -1586,32 +1606,38 @@ msgid ""
 "The database may have committed these changes. Do not retry. Discard and "
 "reload to check the database before editing again."
 msgstr ""
+"La base de datos puede haber efectuado estos cambios. No lo reintente. "
+"Descarte y recargue para comprobar la base de datos antes de editarla de "
+"nuevo."
 
 #: src/ui/components/table_browser/editing.rs:65
 #, rust-format
 msgid "Changed cells: {cells}; affected rows: {rows}"
-msgstr ""
+msgstr "Celdas cambiadas: {cells}; filas afectadas: {rows}"
 
 #: src/ui/components/table_browser/editing.rs:132
 msgid "Commit or discard pending edits before continuing."
-msgstr ""
+msgstr "Efectúe o descarte ediciones pendientes antes de continuar."
 
 #: src/ui/components/table_browser/editing.rs:167
 msgid "The table is no longer available. Discard and reload before editing."
-msgstr ""
+msgstr "La tabla no está más disponible. Descarte y recargue antes de editar."
 
 #: src/ui/components/table_browser/editing.rs:185
 msgid ""
 "The original row version is unavailable. Discard and reload before editing."
 msgstr ""
+"La versión de la fila original no está disponible. Descarte y recargue antes "
+"de editar."
 
 #: src/ui/components/table_browser/editing.rs:283
 msgid "Commit the changes to the database, discard them, or cancel closing."
 msgstr ""
+"Efectúe los cambios a la base de datos, descártelos, o cancele cerrando."
 
 #: src/ui/components/table_browser/editing.rs:287
 msgid "Commit pending edits?"
-msgstr ""
+msgstr "¿Efectuar ediciones pendientes?"
 
 #: src/ui/components/table_browser/editing.rs:360
 #: src/ui/components/table_browser/editing.rs:378
@@ -1623,6 +1649,8 @@ msgid ""
 "This row has no usable version for safe editing. Reload the table and check "
 "its permissions and row-level security policy."
 msgstr ""
+"Esta fila no tiene versión utilizable para edición segura. Recargue la tabla "
+"y compruebe sus permisos y normativa de seguridad a nivel de fila."
 
 #: src/ui/components/table_browser/editing.rs:484
 msgid "Only tables can be edited."
@@ -1679,11 +1707,11 @@ msgstr "SQL personalizado"
 #: src/ui/components/table_browser/insert_row.rs:84
 #: src/ui/components/table_browser/insert_row.rs:112
 msgid "Duplicating row failed"
-msgstr ""
+msgstr "Duplicación de fila incorrecta"
 
 #: src/ui/components/table_browser/insert_row.rs:85
 msgid "This row contains values that cannot be duplicated safely."
-msgstr ""
+msgstr "Esta fila contiene valores que no pueden ser duplicadas con seguridad."
 
 #: src/ui/components/table_browser/insert_row.rs:111
 msgid "Inserting row failed"
@@ -1691,17 +1719,17 @@ msgstr "No se pudo insertar la fila"
 
 #: src/ui/components/table_browser/insert_row.rs:118
 msgid "The submitted row is no longer valid."
-msgstr ""
+msgstr "La fila enviada no es válida por más tiempo."
 
 #: src/ui/components/table_browser/insert_row.rs:246
 #, rust-format
 msgid "Inserting row into {name} failed"
-msgstr ""
+msgstr "Inserción de fila en {name} incorrecta"
 
 #: src/ui/components/table_browser/insert_row.rs:248
 #, rust-format
 msgid "Duplicating row into {name} failed"
-msgstr ""
+msgstr "Duplicado de fila en {name} incorrecto"
 
 #: src/ui/components/table_browser/insert_row.rs:250
 #: src/ui/components/table_view.rs:156
