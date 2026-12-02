@@ -39,7 +39,7 @@ impl TableBrowser {
 
         close_popover(&mut self.edit_popover);
 
-        self.stop_refresh_timer();
+        self.refresh_timer.stop();
         self.active_last_page_request_id = None;
         self.is_refreshing = refresh;
         self.is_loading = !refresh;
@@ -98,7 +98,7 @@ impl TableBrowser {
         };
 
         self.cancel_background_refresh();
-        self.stop_refresh_timer();
+        self.refresh_timer.stop();
 
         close_popover(&mut self.edit_popover);
 

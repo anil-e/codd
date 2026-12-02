@@ -55,9 +55,7 @@ pub struct TableBrowser {
     is_loading: bool,
     is_refreshing: bool,
     refresh_seconds: Option<u32>,
-    refresh_source: Option<glib::SourceId>,
-    refresh_timer_live: Rc<Cell<bool>>,
-    refresh_timer_generation: u64,
+    refresh_timer: refresh::RefreshTimer,
     refresh_active: bool,
     refresh_error: Option<String>,
     refresh_last_state: Option<(Option<u32>, String)>,
@@ -646,9 +644,7 @@ impl Component for TableBrowser {
             is_loading: false,
             is_refreshing: false,
             refresh_seconds: None,
-            refresh_source: None,
-            refresh_timer_live: Rc::new(Cell::new(false)),
-            refresh_timer_generation: 0,
+            refresh_timer: refresh::RefreshTimer::default(),
             refresh_active: false,
             refresh_error: None,
             refresh_last_state: None,
@@ -751,7 +747,7 @@ impl Component for TableBrowser {
                 TableBrowserMsg::SetAutoRefresh(seconds) => {
                     if refresh::valid_interval(seconds) {
                         if self.refresh_seconds != seconds {
-                            self.stop_refresh_timer();
+                            self.refresh_timer.stop();
                         }
                         self.refresh_seconds = seconds;
                         if seconds.is_none() {
@@ -800,10 +796,10 @@ impl Component for TableBrowser {
                     }
                 }
                 TableBrowserMsg::AutoRefreshTick(generation) => {
-                    if generation != self.refresh_timer_generation {
+                    if !self.refresh_timer.accept_tick(generation) {
                         return;
                     }
-                    self.refresh_source.take();
+
                     if self.refresh_ready() {
                         self.refresh_page(widgets, &sender);
                     }
@@ -1409,7 +1405,7 @@ impl Component for TableBrowser {
     }
 
     fn shutdown(&mut self, _widgets: &mut Self::Widgets, _output: relm4::Sender<Self::Output>) {
-        self.stop_refresh_timer();
+        self.refresh_timer.stop();
         if let Some((toplevel, handler)) = self.refresh_toplevel.take() {
             toplevel.disconnect(handler);
         }

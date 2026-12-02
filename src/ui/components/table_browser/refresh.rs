@@ -1,3 +1,5 @@
+use std::cell::Cell;
+use std::rc::Rc;
 use std::time::Duration;
 
 use gettextrs::gettext;
@@ -21,6 +23,47 @@ pub(super) fn current_completion(id: u64, active: Option<u64>, blocked: bool) ->
 
 fn schedule_refresh(seconds: Option<u32>, ready: bool, scheduled: bool) -> bool {
     seconds.is_some() && valid_interval(seconds) && ready && !scheduled
+}
+
+#[derive(Default)]
+pub(super) struct RefreshTimer {
+    source: Option<glib::SourceId>,
+    live: Rc<Cell<bool>>,
+    generation: u64,
+}
+
+impl RefreshTimer {
+    fn is_scheduled(&self) -> bool {
+        self.source.is_some()
+    }
+
+    fn schedule(&mut self, delay: Duration, on_tick: impl FnOnce(u64) + 'static) {
+        self.generation = self.generation.wrapping_add(1);
+        let live = self.live.clone();
+        let generation = self.generation;
+        live.set(true);
+
+        self.source = Some(glib::timeout_add_local_once(delay, move || {
+            live.set(false);
+            on_tick(generation);
+        }));
+    }
+
+    pub(super) fn stop(&mut self) {
+        if let Some(source) = self.source.take()
+            && self.live.replace(false)
+        {
+            source.remove();
+        }
+    }
+
+    pub(super) fn accept_tick(&mut self, generation: u64) -> bool {
+        if generation != self.generation || self.live.get() {
+            return false;
+        }
+
+        self.source.take().is_some()
+    }
 }
 
 #[derive(Default)]
@@ -108,15 +151,6 @@ impl TableBrowser {
         }
     }
 
-    pub(super) fn stop_refresh_timer(&mut self) {
-        self.refresh_timer_generation = self.refresh_timer_generation.wrapping_add(1);
-        if let Some(source) = self.refresh_source.take()
-            && self.refresh_timer_live.replace(false)
-        {
-            source.remove();
-        }
-    }
-
     pub(super) fn cancel_background_refresh(&mut self) {
         if self.is_refreshing {
             if let Some(abort) = self.active_abort_handle.take() {
@@ -128,25 +162,24 @@ impl TableBrowser {
     }
 
     pub(super) fn sync_refresh(&mut self, sender: &ComponentSender<Self>) {
-        if self.refresh_seconds.is_none() || !self.refresh_ready() {
-            self.stop_refresh_timer();
+        let ready = self.refresh_ready();
+
+        if self.refresh_seconds.is_none() || !ready {
+            self.refresh_timer.stop();
         } else if schedule_refresh(
             self.refresh_seconds,
-            self.refresh_ready(),
-            self.refresh_source.is_some(),
+            ready,
+            self.refresh_timer.is_scheduled(),
         ) && let Some(seconds) = self.refresh_seconds
         {
-            let generation = self.refresh_timer_generation;
             let input = sender.input_sender().clone();
-            let live = self.refresh_timer_live.clone();
-            live.set(true);
-            self.refresh_source = Some(glib::timeout_add_local_once(
+
+            self.refresh_timer.schedule(
                 Duration::from_secs(u64::from(seconds)),
-                move || {
-                    live.set(false);
+                move |generation| {
                     let _ = input.send(TableBrowserMsg::AutoRefreshTick(generation));
                 },
-            ));
+            );
         }
 
         let state = (self.refresh_seconds, self.refresh_tooltip());
@@ -217,6 +250,32 @@ impl TableBrowser {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn queued_tick_cannot_consume_the_replacement_timer() {
+        let context = glib::MainContext::default();
+        let _owner = context.acquire().unwrap();
+        let mut timer = RefreshTimer::default();
+        let ticks = Rc::new(Cell::new(None));
+
+        let queue_tick = || {
+            let ticks = ticks.clone();
+            move |generation| ticks.set(Some(generation))
+        };
+
+        timer.schedule(Duration::ZERO, queue_tick());
+        context.iteration(false);
+        let first = ticks.take().unwrap();
+
+        timer.stop();
+        timer.schedule(Duration::ZERO, queue_tick());
+        context.iteration(false);
+        let second = ticks.take().unwrap();
+
+        assert!(!timer.accept_tick(first));
+        assert!(timer.accept_tick(second));
+        assert!(!timer.is_scheduled());
+    }
 
     #[test]
     fn interval_is_opt_in_and_bounded() {
