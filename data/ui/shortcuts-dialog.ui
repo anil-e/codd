@@ -80,6 +80,12 @@
         <property name="title" translatable="yes" context="shortcut window">Query</property>
         <child>
           <object class="AdwShortcutsItem">
+            <property name="title" translatable="yes" context="shortcut window">Format SQL</property>
+            <property name="accelerator">&lt;Control&gt;&lt;Shift&gt;f</property>
+          </object>
+        </child>
+        <child>
+          <object class="AdwShortcutsItem">
             <property name="title" translatable="yes" context="shortcut window">Open SQL Files</property>
             <property name="accelerator">&lt;Control&gt;o</property>
           </object>

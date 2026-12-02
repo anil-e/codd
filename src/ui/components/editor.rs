@@ -5,12 +5,21 @@ use gettextrs::gettext;
 use libadwaita as adw;
 use libadwaita::prelude::*;
 use relm4::gtk;
+use relm4::gtk::gio;
 use relm4::gtk::glib;
 use relm4::prelude::*;
 use sourceview5::prelude::*;
+use std::cell::Cell;
+use std::rc::Rc;
+
+mod formatting;
 
 pub struct SqlEditor {
     buffer: sourceview5::Buffer,
+    format_action: gio::SimpleAction,
+    format_revision: Rc<Cell<u64>>,
+    format_target: Option<formatting::FormatTarget>,
+    buffer_changed_handler: Option<glib::SignalHandlerId>,
     history_preview_buffer: sourceview5::Buffer,
     completion_provider: SqlCompletionProvider,
     is_running: bool,
@@ -27,6 +36,7 @@ pub struct SqlEditor {
 
 #[derive(Debug)]
 pub enum SqlEditorMsg {
+    FormatRequested,
     SetEditable(bool),
     SetDocumentWarning(Option<String>, bool),
     DocumentWarningAction,
@@ -57,7 +67,7 @@ impl Component for SqlEditor {
     type Init = sourceview5::Buffer;
     type Input = SqlEditorMsg;
     type Output = SqlEditorOutput;
-    type CommandOutput = ();
+    type CommandOutput = (u64, Result<String, String>);
 
     view! {
         gtk::Box {
@@ -287,6 +297,19 @@ impl Component for SqlEditor {
         sender: ComponentSender<Self>,
     ) -> ComponentParts<Self> {
         configure_sql_buffer(&buffer);
+        let format_action = gio::SimpleAction::new("format", None);
+        let format_revision = Rc::new(Cell::new(0_u64));
+
+        let buffer_changed_handler = buffer.connect_changed({
+            let revision = format_revision.clone();
+            move |_| revision.set(revision.get().wrapping_add(1))
+        });
+
+        format_action.connect_activate({
+            let sender = sender.clone();
+            move |_, _| sender.input(SqlEditorMsg::FormatRequested)
+        });
+
         let history_preview_buffer = sourceview5::Buffer::new(None);
         configure_sql_buffer(&history_preview_buffer);
         let completion_provider = SqlCompletionProvider::new();
@@ -308,6 +331,10 @@ impl Component for SqlEditor {
 
         let mut model = SqlEditor {
             buffer,
+            format_action,
+            format_revision,
+            format_target: None,
+            buffer_changed_handler: Some(buffer_changed_handler),
             history_preview_buffer,
             completion_provider,
             is_running: false,
@@ -322,6 +349,31 @@ impl Component for SqlEditor {
             selection_notify_handler: Some(selection_notify_handler),
         };
         let widgets = view_output!();
+
+        let actions = gio::SimpleActionGroup::new();
+        actions.add_action(&model.format_action);
+        widgets
+            .source_view
+            .insert_action_group("sql", Some(&actions));
+
+        let menu = gio::Menu::new();
+
+        if let Some(existing) = widgets.source_view.extra_menu() {
+            menu.append_section(None, &existing);
+        }
+
+        menu.append(Some(&gettext("Format SQL")), Some("sql.format"));
+        widgets.source_view.set_extra_menu(Some(&menu));
+
+        let shortcuts = gtk::ShortcutController::new();
+
+        shortcuts.add_shortcut(gtk::Shortcut::new(
+            gtk::ShortcutTrigger::parse_string("<Control><Shift>f"),
+            Some(gtk::NamedAction::new("sql.format")),
+        ));
+
+        widgets.source_view.add_controller(shortcuts);
+
         widgets
             .source_view
             .completion()
@@ -336,7 +388,7 @@ impl Component for SqlEditor {
         widgets: &mut Self::Widgets,
         msg: Self::Input,
         sender: ComponentSender<Self>,
-        _root: &Self::Root,
+        root: &Self::Root,
     ) {
         match msg {
             SqlEditorMsg::SetDocumentWarning(warning, can_reload) => {
@@ -351,7 +403,42 @@ impl Component for SqlEditor {
                 };
                 let _ = sender.output(output);
             }
-            SqlEditorMsg::SetEditable(editable) => self.editable = editable,
+            SqlEditorMsg::SetEditable(editable) => {
+                self.editable = editable;
+                self.format_action
+                    .set_enabled(editable && self.format_target.is_none());
+
+                if !editable {
+                    self.format_revision
+                        .set(self.format_revision.get().wrapping_add(1));
+                }
+            }
+            SqlEditorMsg::FormatRequested => {
+                if !self.editable || self.format_target.is_some() {
+                    return;
+                }
+
+                let (target, sql) = match formatting::capture(&self.buffer) {
+                    Ok(Some(input)) => input,
+                    Ok(None) => return,
+                    Err(()) => {
+                        show_format_error(
+                            root,
+                            &gettext(
+                                "Select complete SQL tokens or clear the selection to format the whole editor.",
+                            ),
+                        );
+                        return;
+                    }
+                };
+
+                let revision = self.format_revision.get();
+                self.format_target = Some(target);
+                self.format_action.set_enabled(false);
+
+                sender
+                    .spawn_oneshot_command(move || (revision, crate::sql_format::format_sql(&sql)));
+            }
             SqlEditorMsg::SetRunning(is_running) => {
                 self.is_running = is_running;
             }
@@ -405,7 +492,36 @@ impl Component for SqlEditor {
         self.update_view(widgets, sender);
     }
 
+    fn update_cmd(
+        &mut self,
+        (revision, result): Self::CommandOutput,
+        _sender: ComponentSender<Self>,
+        root: &Self::Root,
+    ) {
+        let Some(target) = self.format_target.take() else {
+            return;
+        };
+
+        self.format_action.set_enabled(self.editable);
+
+        if !self.editable || revision != self.format_revision.get() {
+            return;
+        }
+
+        match result {
+            Ok(formatted) => target.apply(&self.buffer, &formatted),
+            Err(_) => show_format_error(
+                root,
+                &gettext("This SQL could not be formatted safely. The text was left unchanged."),
+            ),
+        }
+    }
+
     fn shutdown(&mut self, _widgets: &mut Self::Widgets, _output: relm4::Sender<Self::Output>) {
+        if let Some(handler) = self.buffer_changed_handler.take() {
+            self.buffer.disconnect(handler);
+        }
+
         if let Some(handler) = self.dark_notify_handler.take() {
             self.style_manager.disconnect(handler);
         }
@@ -477,6 +593,17 @@ impl SqlEditor {
             .unwrap_or_default();
         self.history_preview_buffer.set_text(preview);
     }
+}
+
+fn show_format_error(root: &gtk::Box, message: &str) {
+    let dialog = adw::AlertDialog::builder()
+        .heading(gettext("Format SQL"))
+        .body(message)
+        .close_response("close")
+        .build();
+
+    dialog.add_response("close", &gettext("Close"));
+    dialog.present(Some(root));
 }
 
 fn history_list_row_content(entry: &QueryHistoryEntry) -> gtk::Box {

@@ -1269,6 +1269,23 @@ msgstr ""
 msgid "No query history yet."
 msgstr ""
 
+#: src/ui/components/editor.rs
+msgid "Format SQL"
+msgstr ""
+
+#: data/ui/shortcuts-dialog.ui
+msgctxt "shortcut window"
+msgid "Format SQL"
+msgstr ""
+
+#: src/ui/components/editor.rs
+msgid "Select complete SQL tokens or clear the selection to format the whole editor."
+msgstr ""
+
+#: src/ui/components/editor.rs
+msgid "This SQL could not be formatted safely. The text was left unchanged."
+msgstr ""
+
 #: src/ui/components/editor.rs:542
 msgid "Unknown time"
 msgstr ""

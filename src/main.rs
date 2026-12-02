@@ -5,6 +5,7 @@ mod menus;
 mod models;
 mod settings;
 mod sql_file;
+mod sql_format;
 mod state;
 mod ui;
 mod window;
