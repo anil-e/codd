@@ -26,6 +26,7 @@ use filters::{FilterEvent, FilterPanel, initial_filter, validate_filter_values};
 use grid::render_table;
 use insert_row::InsertRowResult;
 pub use insert_row::{InsertRowAction, InsertRowKind};
+use pagination::PaginationAction;
 use sorting::{connect_sort_handlers, next_sort_for_header_click, sync_sort_indicator};
 
 mod cell_editor;
@@ -36,6 +37,7 @@ mod filters;
 mod grid;
 mod insert_row;
 mod loading;
+mod pagination;
 mod refresh;
 mod sorting;
 
@@ -169,21 +171,13 @@ pub enum TableBrowserMsg {
     AutoRefreshTick(u64),
     SchemaChanged,
     SetHeaderVisible(bool),
-    FirstPage,
-    PreviousPage,
-    NextPage,
-    LastPage,
-    PageSizeChanged(u32),
+    Pagination(PaginationAction),
     ToggleFilters,
     FilterEvent(FilterEvent),
     SortChanged(TableSort),
     PageLoaded {
         id: u64,
         result: Result<TablePage, String>,
-    },
-    LastPageOffsetLoaded {
-        id: u64,
-        result: Result<u32, String>,
     },
     EditCellRequested {
         anchor: gtk::Label,
@@ -484,7 +478,7 @@ impl Component for TableBrowser {
                     add_css_class: "flat",
                     #[watch]
                     set_sensitive: model.can_go_previous(),
-                    connect_clicked => TableBrowserMsg::FirstPage,
+                    connect_clicked => TableBrowserMsg::Pagination(PaginationAction::First),
                 },
 
                 gtk::Button {
@@ -494,7 +488,7 @@ impl Component for TableBrowser {
                     add_css_class: "flat",
                     #[watch]
                     set_sensitive: model.can_go_previous(),
-                    connect_clicked => TableBrowserMsg::PreviousPage,
+                    connect_clicked => TableBrowserMsg::Pagination(PaginationAction::Previous),
                 },
 
                 gtk::Box {
@@ -528,7 +522,7 @@ impl Component for TableBrowser {
                     add_css_class: "flat",
                     #[watch]
                     set_sensitive: model.can_go_next(),
-                    connect_clicked => TableBrowserMsg::NextPage,
+                    connect_clicked => TableBrowserMsg::Pagination(PaginationAction::Next),
                 },
 
                 gtk::Button {
@@ -538,7 +532,7 @@ impl Component for TableBrowser {
                     add_css_class: "flat",
                     #[watch]
                     set_sensitive: model.can_go_next(),
-                    connect_clicked => TableBrowserMsg::LastPage,
+                    connect_clicked => TableBrowserMsg::Pagination(PaginationAction::Last),
                 },
 
                 gtk::Label {
@@ -561,7 +555,7 @@ impl Component for TableBrowser {
                         let selected = dropdown.selected() as usize;
 
                         if let Some(page_size) = PAGE_SIZE_OPTIONS.get(selected).copied() {
-                            let _ = sender.input_sender().send(TableBrowserMsg::PageSizeChanged(page_size));
+                            let _ = sender.input_sender().send(TableBrowserMsg::Pagination(PaginationAction::PageSizeChanged(page_size)));
                         }
                     },
                 },
@@ -998,44 +992,13 @@ impl Component for TableBrowser {
                     self.show_header = visible;
                 }
 
-                TableBrowserMsg::FirstPage => {
-                    if self.can_go_previous() {
-                        self.clear_selection();
-                        self.offset = 0;
-                        self.load_page(widgets, &sender);
-                    }
-                }
-
-                TableBrowserMsg::PreviousPage => {
-                    self.clear_selection();
-                    self.offset = self.offset.saturating_sub(self.page_size);
-                    self.load_page(widgets, &sender);
-                }
-
-                TableBrowserMsg::NextPage => {
-                    if self.can_go_next() {
-                        self.clear_selection();
-                        self.offset = self.offset.saturating_add(self.page_size);
-                        self.load_page(widgets, &sender);
-                    }
-                }
-
-                TableBrowserMsg::LastPage => {
-                    if self.can_go_next() {
-                        self.load_last_page_offset(&sender);
-                    }
-                }
-
-                TableBrowserMsg::PageSizeChanged(page_size) => {
-                    if self.page_size == page_size {
+                TableBrowserMsg::Pagination(action) => {
+                    if self
+                        .handle_pagination_action(action, root, widgets, &sender)
+                        .is_break()
+                    {
                         return;
                     }
-
-                    self.close_context_menu();
-                    self.clear_selection();
-                    self.page_size = page_size;
-                    self.offset = 0;
-                    self.load_page(widgets, &sender);
                 }
 
                 TableBrowserMsg::ToggleFilters => {
@@ -1136,29 +1099,6 @@ impl Component for TableBrowser {
                     render_table(self, &sender);
                     self.rebuild_filters(widgets, &sender);
                     set_stack_child(widgets, self.page.is_some());
-                }
-
-                TableBrowserMsg::LastPageOffsetLoaded { id, result } => {
-                    if self.active_last_page_request_id != Some(id) {
-                        return;
-                    }
-
-                    self.active_last_page_request_id = None;
-                    self.active_abort_handle = None;
-                    self.is_loading = false;
-
-                    match result {
-                        Ok(offset) => {
-                            self.offset = offset;
-                            self.load_page(widgets, &sender);
-                        }
-
-                        Err(error) => {
-                            self.context_busy.set(false);
-
-                            self.show_warning(root, &gettext("Loading last page failed"), &error);
-                        }
-                    }
                 }
 
                 TableBrowserMsg::EditCellRequested {
@@ -1392,7 +1332,7 @@ impl Component for TableBrowser {
                 TableBrowserMsg::PageLoaded { id, result }
             }
             TableBrowserCommandOutput::LastPageOffsetLoaded { id, result } => {
-                TableBrowserMsg::LastPageOffsetLoaded { id, result }
+                TableBrowserMsg::Pagination(PaginationAction::LastPageOffsetLoaded { id, result })
             }
             TableBrowserCommandOutput::CsvExported(result) => TableBrowserMsg::CsvExported(result),
             TableBrowserCommandOutput::RowInserted { id, result } => {
@@ -1585,16 +1525,6 @@ impl TableBrowser {
             .iter()
             .position(|option| *option == self.page_size)
             .unwrap_or(1) as u32
-    }
-
-    fn can_go_previous(&self) -> bool {
-        !self.input_locked() && !self.has_pending_edits() && self.offset > 0
-    }
-
-    fn can_go_next(&self) -> bool {
-        !self.input_locked()
-            && !self.has_pending_edits()
-            && self.page.as_ref().is_some_and(|page| page.has_next_page)
     }
 
     fn selected_row_index(&self) -> Option<usize> {
@@ -1948,23 +1878,4 @@ fn page_size_model() -> gtk::StringList {
     let borrowed = labels.iter().map(String::as_str).collect::<Vec<_>>();
 
     gtk::StringList::new(&borrowed)
-}
-
-#[cfg(test)]
-mod tests {
-    use super::loading::last_page_offset;
-
-    #[test]
-    fn last_page_offset_handles_empty_pages() {
-        assert_eq!(last_page_offset(0, 100), 0);
-        assert_eq!(last_page_offset(-1, 100), 0);
-    }
-
-    #[test]
-    fn last_page_offset_points_to_first_row_of_last_page() {
-        assert_eq!(last_page_offset(1, 100), 0);
-        assert_eq!(last_page_offset(100, 100), 0);
-        assert_eq!(last_page_offset(101, 100), 100);
-        assert_eq!(last_page_offset(250, 100), 200);
-    }
 }

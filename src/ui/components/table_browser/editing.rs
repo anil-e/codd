@@ -16,6 +16,7 @@ use crate::ui::components::table_browser::{
 use super::InsertRowAction;
 use super::cell_editor::show_edit_cell_popover;
 use super::closing::CloseSession;
+use super::pagination::PaginationAction;
 
 impl TableBrowser {
     pub fn has_pending_edits(&self) -> bool {
@@ -104,11 +105,13 @@ impl TableBrowser {
                 | TableBrowserMsg::ObjectRenamed(_)
                 | TableBrowserMsg::Refresh
                 | TableBrowserMsg::SchemaChanged
-                | TableBrowserMsg::FirstPage
-                | TableBrowserMsg::PreviousPage
-                | TableBrowserMsg::NextPage
-                | TableBrowserMsg::LastPage
-                | TableBrowserMsg::PageSizeChanged(_)
+                | TableBrowserMsg::Pagination(
+                    PaginationAction::First
+                        | PaginationAction::Previous
+                        | PaginationAction::Next
+                        | PaginationAction::Last
+                        | PaginationAction::PageSizeChanged(_)
+                )
                 | TableBrowserMsg::ToggleFilters
                 | TableBrowserMsg::FilterEvent(_)
                 | TableBrowserMsg::SortChanged(_)

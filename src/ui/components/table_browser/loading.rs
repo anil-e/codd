@@ -8,6 +8,7 @@ use crate::ui::components::table_browser::{
     TableBrowser, TableBrowserCommandOutput, TableBrowserWidgets,
 };
 
+use super::pagination::last_page_offset;
 use super::{close_popover, set_stack_child};
 
 impl TableBrowser {
@@ -168,18 +169,6 @@ fn is_missing_relation(error: &sqlx::Error) -> bool {
         sqlx::Error::Database(error) => matches!(error.code().as_deref(), Some("42P01" | "3F000")),
         _ => false,
     }
-}
-
-pub(super) fn last_page_offset(row_count: i64, page_size: u32) -> u32 {
-    if row_count <= 0 || page_size == 0 {
-        return 0;
-    }
-
-    let row_count = row_count as u64;
-    let page_size = u64::from(page_size);
-    let offset = ((row_count - 1) / page_size) * page_size;
-
-    u32::try_from(offset).unwrap_or(u32::MAX)
 }
 
 #[cfg(test)]
