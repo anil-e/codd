@@ -3,18 +3,49 @@ use libadwaita as adw;
 use libadwaita::prelude::*;
 use relm4::gtk;
 use relm4::prelude::*;
+use std::ops::ControlFlow;
 
+use super::{
+    TableBrowser, TableBrowserCommandOutput, TableBrowserMsg, TableBrowserOutput,
+    TableBrowserWidgets,
+};
 use crate::db;
 use crate::models::database_object::{DatabaseObject, DatabaseObjectKind};
 use crate::models::table_browser::{ColumnTypeGroup, TableCell, TableColumn, TableInsertValue};
-use crate::ui::components::table_browser::{
-    InsertRowKind, InsertRowRequest, InsertRowResult, TableBrowser, TableBrowserCommandOutput,
-    TableBrowserMsg,
-};
 
 const COLUMN_LABEL_WIDTH: i32 = 210;
 const VALUE_ENTRY_MIN_WIDTH: i32 = 320;
 const MODE_DROPDOWN_WIDTH: i32 = 120;
+
+#[derive(Debug)]
+pub enum InsertRowAction {
+    Open(InsertRowKind),
+    Confirmed(InsertRowRequest),
+    Finished { id: u64, result: InsertRowResult },
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum InsertRowKind {
+    Insert,
+    Duplicate,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct InsertRowRequest {
+    kind: InsertRowKind,
+    object: DatabaseObject,
+    columns: Vec<TableColumn>,
+    values: Vec<TableInsertValue>,
+}
+
+#[derive(Debug)]
+pub enum InsertRowResult {
+    Inserted(InsertRowKind),
+    InsertFailed {
+        error: String,
+        request: InsertRowRequest,
+    },
+}
 
 #[derive(Clone)]
 struct InsertColumnInput {
@@ -41,7 +72,72 @@ enum InsertMode {
 }
 
 impl TableBrowser {
-    pub(super) fn open_insert_row_dialog(&self, root: &gtk::Box, sender: &ComponentSender<Self>) {
+    pub(super) fn handle_insert_row_action(
+        &mut self,
+        action: InsertRowAction,
+        root: &gtk::Box,
+        widgets: &TableBrowserWidgets,
+        sender: &ComponentSender<Self>,
+    ) -> ControlFlow<()> {
+        match action {
+            InsertRowAction::Open(kind) => {
+                if self.is_loading
+                    || self.active_insert_request_id.is_some()
+                    || self.active_delete_request_id.is_some()
+                {
+                    return ControlFlow::Break(());
+                }
+
+                match kind {
+                    InsertRowKind::Insert => self.open_insert_row_dialog(root, sender),
+                    InsertRowKind::Duplicate => self.open_duplicate_row_dialog(root, sender),
+                }
+
+                return ControlFlow::Break(());
+            }
+            InsertRowAction::Confirmed(request) => {
+                if self.active_insert_request_id.is_some()
+                    || self.active_delete_request_id.is_some()
+                    || !self.insert_request_is_current(&request)
+                {
+                    return ControlFlow::Break(());
+                }
+
+                self.clear_selection();
+                self.insert_row(request, sender);
+            }
+            InsertRowAction::Finished { id, result } => {
+                if self.active_insert_request_id != Some(id) {
+                    return ControlFlow::Break(());
+                }
+
+                self.active_insert_request_id = None;
+
+                self.is_loading =
+                    self.active_request_id.is_some() || self.active_last_page_request_id.is_some();
+
+                match result {
+                    InsertRowResult::Inserted(kind) => {
+                        let message = match kind {
+                            InsertRowKind::Insert => gettext("Row inserted."),
+                            InsertRowKind::Duplicate => gettext("Row duplicated."),
+                        };
+
+                        let _ = sender.output(TableBrowserOutput::Inserted(message));
+                        self.load_page(widgets, sender);
+                    }
+                    InsertRowResult::InsertFailed { error, request } => {
+                        self.context_busy.set(self.is_loading);
+                        self.reopen_insert_row_dialog(root, request, &error, sender);
+                    }
+                }
+            }
+        }
+
+        ControlFlow::Continue(())
+    }
+
+    fn open_insert_row_dialog(&self, root: &gtk::Box, sender: &ComponentSender<Self>) {
         let Some(page) = self.page.as_ref() else {
             return;
         };
@@ -61,11 +157,7 @@ impl TableBrowser {
         );
     }
 
-    pub(super) fn open_duplicate_row_dialog(
-        &self,
-        root: &gtk::Box,
-        sender: &ComponentSender<Self>,
-    ) {
+    fn open_duplicate_row_dialog(&self, root: &gtk::Box, sender: &ComponentSender<Self>) {
         let Some(page) = self.page.as_ref() else {
             return;
         };
@@ -99,7 +191,7 @@ impl TableBrowser {
         );
     }
 
-    pub(super) fn reopen_insert_row_dialog(
+    fn reopen_insert_row_dialog(
         &self,
         root: &gtk::Box,
         request: InsertRowRequest,
@@ -132,11 +224,11 @@ impl TableBrowser {
         );
     }
 
-    pub(super) fn insert_request_is_current(&self, request: &InsertRowRequest) -> bool {
+    fn insert_request_is_current(&self, request: &InsertRowRequest) -> bool {
         insert_request_matches(self.object.as_ref(), &self.available_columns, request)
     }
 
-    pub(super) fn insert_row(&mut self, request: InsertRowRequest, sender: &ComponentSender<Self>) {
+    fn insert_row(&mut self, request: InsertRowRequest, sender: &ComponentSender<Self>) {
         let Some(pool) = self.pool.clone() else {
             return;
         };
@@ -313,14 +405,19 @@ fn show_insert_row_dialog(
         }
 
         let values = insert_values(&columns, &inputs);
+
+        let request = InsertRowRequest {
+            kind,
+            object,
+            columns: columns.as_ref().clone(),
+            values,
+        };
+
         let _ = sender
             .input_sender()
-            .send(TableBrowserMsg::InsertRowConfirmed(InsertRowRequest {
-                kind,
-                object,
-                columns: columns.as_ref().clone(),
-                values,
-            }));
+            .send(TableBrowserMsg::InsertRow(InsertRowAction::Confirmed(
+                request,
+            )));
     });
 }
 

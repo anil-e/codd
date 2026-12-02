@@ -15,8 +15,7 @@ use crate::db::browser::TableEditError;
 use crate::models::database_object::{DatabaseObject, DatabaseObjectKind};
 use crate::models::result_copy;
 use crate::models::table_browser::{
-    DEFAULT_PAGE_SIZE, PAGE_SIZE_OPTIONS, TableCell, TableColumn, TableFilter, TableInsertValue,
-    TablePage, TableSort,
+    DEFAULT_PAGE_SIZE, PAGE_SIZE_OPTIONS, TableCell, TableColumn, TableFilter, TablePage, TableSort,
 };
 use crate::models::{csv_export, csv_export::CsvExportOptions};
 use crate::ui::components::csv_export_dialog::{
@@ -25,6 +24,8 @@ use crate::ui::components::csv_export_dialog::{
 use closing::{CloseSession, DiscardedEdits};
 use filters::{FilterEvent, FilterPanel, initial_filter, validate_filter_values};
 use grid::render_table;
+use insert_row::InsertRowResult;
+pub use insert_row::{InsertRowAction, InsertRowKind};
 use sorting::{connect_sort_handlers, next_sort_for_header_click, sync_sort_indicator};
 
 mod cell_editor;
@@ -210,13 +211,7 @@ pub enum TableBrowserMsg {
         path: PathBuf,
     },
     CsvExported(Result<(), String>),
-    InsertRowRequested,
-    DuplicateSelectedRowRequested,
-    InsertRowConfirmed(InsertRowRequest),
-    RowInserted {
-        id: u64,
-        result: InsertRowResult,
-    },
+    InsertRow(InsertRowAction),
     DeleteSelectedRowRequested,
     DeleteRowConfirmed {
         page_generation: u64,
@@ -275,29 +270,6 @@ pub enum TableBrowserCommandOutput {
         id: u64,
         result: DeleteRowResult,
     },
-}
-
-#[derive(Debug)]
-pub enum InsertRowResult {
-    Inserted(InsertRowKind),
-    InsertFailed {
-        error: String,
-        request: InsertRowRequest,
-    },
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum InsertRowKind {
-    Insert,
-    Duplicate,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct InsertRowRequest {
-    kind: InsertRowKind,
-    object: DatabaseObject,
-    columns: Vec<TableColumn>,
-    values: Vec<TableInsertValue>,
 }
 
 #[derive(Debug)]
@@ -751,9 +723,9 @@ impl Component for TableBrowser {
                 TableBrowserMsg::EditCellRequested { .. }
                     | TableBrowserMsg::EditCellFromMenu { .. }
                     | TableBrowserMsg::CellEditSubmitted { .. }
-                    | TableBrowserMsg::InsertRowRequested
-                    | TableBrowserMsg::DuplicateSelectedRowRequested
-                    | TableBrowserMsg::InsertRowConfirmed(_)
+                    | TableBrowserMsg::InsertRow(
+                        InsertRowAction::Open(_) | InsertRowAction::Confirmed(_)
+                    )
                     | TableBrowserMsg::DeleteSelectedRowRequested
                     | TableBrowserMsg::DeleteRowConfirmed { .. }
                     | TableBrowserMsg::PrepareEditsClose(_)
@@ -1284,67 +1256,12 @@ impl Component for TableBrowser {
                     return;
                 }
 
-                TableBrowserMsg::InsertRowRequested => {
-                    if self.is_loading
-                        || self.active_insert_request_id.is_some()
-                        || self.active_delete_request_id.is_some()
+                TableBrowserMsg::InsertRow(action) => {
+                    if self
+                        .handle_insert_row_action(action, root, widgets, &sender)
+                        .is_break()
                     {
                         return;
-                    }
-
-                    self.open_insert_row_dialog(root, &sender);
-                    return;
-                }
-
-                TableBrowserMsg::DuplicateSelectedRowRequested => {
-                    if self.is_loading
-                        || self.active_insert_request_id.is_some()
-                        || self.active_delete_request_id.is_some()
-                    {
-                        return;
-                    }
-
-                    self.open_duplicate_row_dialog(root, &sender);
-                    return;
-                }
-
-                TableBrowserMsg::InsertRowConfirmed(request) => {
-                    if self.active_insert_request_id.is_some()
-                        || self.active_delete_request_id.is_some()
-                        || !self.insert_request_is_current(&request)
-                    {
-                        return;
-                    }
-
-                    self.clear_selection();
-                    self.insert_row(request, &sender);
-                }
-
-                TableBrowserMsg::RowInserted { id, result } => {
-                    if self.active_insert_request_id != Some(id) {
-                        return;
-                    }
-
-                    self.active_insert_request_id = None;
-                    self.is_loading = self.active_request_id.is_some()
-                        || self.active_last_page_request_id.is_some();
-
-                    match result {
-                        InsertRowResult::Inserted(kind) => {
-                            let message = match kind {
-                                InsertRowKind::Insert => gettext("Row inserted."),
-                                InsertRowKind::Duplicate => gettext("Row duplicated."),
-                            };
-
-                            let _ = sender.output(TableBrowserOutput::Inserted(message));
-
-                            self.load_page(widgets, &sender);
-                        }
-                        InsertRowResult::InsertFailed { error, request } => {
-                            self.context_busy.set(self.is_loading);
-
-                            self.reopen_insert_row_dialog(root, request, &error, &sender);
-                        }
                     }
                 }
 
@@ -1483,7 +1400,7 @@ impl Component for TableBrowser {
             }
             TableBrowserCommandOutput::CsvExported(result) => TableBrowserMsg::CsvExported(result),
             TableBrowserCommandOutput::RowInserted { id, result } => {
-                TableBrowserMsg::RowInserted { id, result }
+                TableBrowserMsg::InsertRow(InsertRowAction::Finished { id, result })
             }
             TableBrowserCommandOutput::RowDeleted { id, result } => {
                 TableBrowserMsg::RowDeleted { id, result }
@@ -1928,7 +1845,9 @@ fn context_action_group(
         move |_, _| {
             let _ = sender
                 .input_sender()
-                .send(TableBrowserMsg::DuplicateSelectedRowRequested);
+                .send(TableBrowserMsg::InsertRow(InsertRowAction::Open(
+                    InsertRowKind::Duplicate,
+                )));
         }
     });
     action_group.add_action(&duplicate_action);

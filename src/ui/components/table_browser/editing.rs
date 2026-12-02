@@ -13,6 +13,7 @@ use crate::ui::components::table_browser::{
     TableBrowser, TableBrowserCommandOutput, TableBrowserMsg, TableBrowserOutput, close_popover,
 };
 
+use super::InsertRowAction;
 use super::cell_editor::show_edit_cell_popover;
 use super::closing::CloseSession;
 
@@ -113,9 +114,9 @@ impl TableBrowser {
                 | TableBrowserMsg::SortChanged(_)
                 | TableBrowserMsg::ExportCsvRequested
                 | TableBrowserMsg::ExportCsvConfirmed { .. }
-                | TableBrowserMsg::InsertRowRequested
-                | TableBrowserMsg::DuplicateSelectedRowRequested
-                | TableBrowserMsg::InsertRowConfirmed(_)
+                | TableBrowserMsg::InsertRow(
+                    InsertRowAction::Open(_) | InsertRowAction::Confirmed(_)
+                )
                 | TableBrowserMsg::DeleteSelectedRowRequested
                 | TableBrowserMsg::DeleteRowConfirmed { .. }
         );

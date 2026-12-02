@@ -7,7 +7,10 @@ use sqlx::PgPool;
 use crate::models::database_object::{DatabaseObject, DatabaseObjectKind};
 use crate::models::structure_action::StructureActionTarget;
 use crate::ui::components::{
-    table_browser::{BrowserUiState, TableBrowser, TableBrowserMsg, TableBrowserOutput},
+    table_browser::{
+        BrowserUiState, InsertRowAction, InsertRowKind, TableBrowser, TableBrowserMsg,
+        TableBrowserOutput,
+    },
     table_structure::{TableStructureMsg, TableStructureOutput, TableStructureView},
 };
 
@@ -523,14 +526,19 @@ impl Component for TableView {
 
             TableViewMsg::InsertRow => {
                 if self.mode == TableViewMode::Content && self.can_insert_rows() {
-                    self.browser.emit(TableBrowserMsg::InsertRowRequested);
+                    self.browser
+                        .emit(TableBrowserMsg::InsertRow(InsertRowAction::Open(
+                            InsertRowKind::Insert,
+                        )));
                 }
             }
 
             TableViewMsg::DuplicateRow => {
                 if self.mode == TableViewMode::Content && self.browser_state.can_duplicate {
                     self.browser
-                        .emit(TableBrowserMsg::DuplicateSelectedRowRequested);
+                        .emit(TableBrowserMsg::InsertRow(InsertRowAction::Open(
+                            InsertRowKind::Duplicate,
+                        )));
                 }
             }
 
