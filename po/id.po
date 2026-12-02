@@ -8,15 +8,15 @@ msgstr ""
 "Project-Id-Version: codd\n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: 2026-10-25 16:18+0100\n"
-"PO-Revision-Date: 2026-11-24 14:47+0000\n"
-"Last-Translator: Ega Natha <greneboy@users.noreply.hosted.weblate.org>\n"
+"PO-Revision-Date: 2026-12-02 07:44+0000\n"
+"Last-Translator: Anonymous <anonymous@users.noreply.hosted.weblate.org>\n"
 "Language-Team: Indonesian <https://hosted.weblate.org/projects/codd/ui/id/>\n"
 "Language: id\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=1; plural=0;\n"
-"X-Generator: Weblate 2026.12.dev0\n"
+"X-Generator: Weblate 2026.12.1.dev0\n"
 
 #: src/menus.rs:11
 msgid "_New Connection"
@@ -352,7 +352,6 @@ msgid_plural ""
 "{count} recovery files could not be restored. Valid recovery files were "
 "processed normally, and the unreadable files were left untouched."
 msgstr[0] ""
-msgstr[1] ""
 
 #: src/window_content/documents/dialogs.rs:203
 msgid "See the application logs for the remaining recovery warnings."
@@ -1354,7 +1353,6 @@ msgstr ""
 msgid "{rows} row affected"
 msgid_plural "{rows} rows affected"
 msgstr[0] ""
-msgstr[1] ""
 
 #: src/ui/components/results.rs:408
 msgid "The statement completed successfully."
@@ -1366,7 +1364,6 @@ msgstr ""
 msgid "{rows}{limit_suffix} row"
 msgid_plural "{rows}{limit_suffix} rows"
 msgstr[0] ""
-msgstr[1] ""
 
 #: src/ui/components/results.rs:674 src/ui/components/table_browser.rs:1847
 msgid "Copy Cell"
