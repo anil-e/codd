@@ -50,6 +50,30 @@ msgstr "_Tastenkürzel"
 msgid "_About Codd"
 msgstr "_Info zu Codd"
 
+#: src/menus.rs
+msgid "_Support Codd"
+msgstr "Codd _unterstützen"
+
+#: src/ui/support_dialog.rs
+msgid "Support Codd"
+msgstr "Codd unterstützen"
+
+#: src/ui/support_dialog.rs
+msgid "Codd is free and open source, independently developed in my spare time. If you enjoy using Codd, consider supporting its development."
+msgstr "Codd ist freie Open-Source-Software, die ich unabhängig in meiner Freizeit entwickle. Wenn du Codd gerne nutzt, kannst du seine Entwicklung unterstützen."
+
+#: src/ui/support_dialog.rs
+msgid "Financial Support"
+msgstr "Finanzielle Unterstützung"
+
+#: src/ui/support_dialog.rs
+msgid "Translations"
+msgstr "Übersetzungen"
+
+#: src/ui/support_dialog.rs
+msgid "Help translate Codd into your language."
+msgstr "Hilf mit, Codd in deine Sprache zu übersetzen."
+
 #: src/menus.rs:50
 msgid "_Quit"
 msgstr "_Beenden"

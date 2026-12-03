@@ -35,6 +35,7 @@ src/ui/components/table_structure.rs
 src/ui/components/table_structure/columns.rs
 src/ui/components/table_structure/sections.rs
 src/ui/components/table_view.rs
+src/ui/support_dialog.rs
 data/io.github.anil_e.Codd.desktop.in
 data/io.github.anil_e.Codd.metainfo.xml.in
 data/ui/shortcuts-dialog.ui

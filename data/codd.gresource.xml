@@ -26,6 +26,7 @@
     <file preprocess="xml-stripblanks" alias="scalable/actions/open-menu-symbolic.svg">icons/symbolic/actions/open-menu-symbolic.svg</file>
     <file preprocess="xml-stripblanks" alias="scalable/actions/pan-down-symbolic.svg">icons/symbolic/actions/pan-down-symbolic.svg</file>
     <file preprocess="xml-stripblanks" alias="scalable/actions/sidebar-show-symbolic.svg">icons/symbolic/actions/sidebar-show-symbolic.svg</file>
+    <file preprocess="xml-stripblanks" alias="scalable/actions/heart-symbolic.svg">icons/symbolic/actions/heart-symbolic.svg</file>
     <file preprocess="xml-stripblanks" alias="scalable/actions/tab-new-symbolic.svg">icons/symbolic/actions/tab-new-symbolic.svg</file>
     <file preprocess="xml-stripblanks" alias="scalable/actions/table-symbolic.svg">icons/symbolic/actions/table-symbolic.svg</file>
     <file preprocess="xml-stripblanks" alias="scalable/actions/user-trash-symbolic.svg">icons/symbolic/actions/user-trash-symbolic.svg</file>
