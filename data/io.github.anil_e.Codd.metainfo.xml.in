@@ -76,6 +76,18 @@
   </supports>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="0.17.0" date="2026-12-03">
+      <description translate="no">
+        <p>This release adds SQL formatting and a support dialog.</p>
+
+        <ul>
+          <li>Format selected SQL or the entire query editor from the context menu or with Ctrl+Shift+F.</li>
+          <li>A new Support Codd dialog links to Ko-fi, GitHub Sponsors and Weblate.</li>
+          <li>Table browser internals were reorganized for simpler, more maintainable code.</li>
+          <li>Translations were updated.</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.16.1" date="2026-11-25">
       <description translate="no">
         <p>This maintenance release updates the Flatpak runtime and improves error reporting when saving SQL files.</p>
