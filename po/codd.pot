@@ -49,6 +49,30 @@ msgstr ""
 msgid "_About Codd"
 msgstr ""
 
+#: src/menus.rs
+msgid "_Support Codd"
+msgstr ""
+
+#: src/ui/support_dialog.rs
+msgid "Support Codd"
+msgstr ""
+
+#: src/ui/support_dialog.rs
+msgid "Codd is free and open source, independently developed in my spare time. If you enjoy using Codd, consider supporting its development."
+msgstr ""
+
+#: src/ui/support_dialog.rs
+msgid "Financial Support"
+msgstr ""
+
+#: src/ui/support_dialog.rs
+msgid "Translations"
+msgstr ""
+
+#: src/ui/support_dialog.rs
+msgid "Help translate Codd into your language."
+msgstr ""
+
 #: src/menus.rs:50
 msgid "_Quit"
 msgstr ""

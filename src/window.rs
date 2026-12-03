@@ -184,6 +184,7 @@ pub enum AppWindowMsg {
     ExtraWindowClosed(u64),
     Shortcuts,
     About,
+    Support,
     Quit,
 }
 
@@ -410,6 +411,13 @@ impl Component for AppWindow {
             AppWindowMsg::About => {
                 show_about_dialog(root);
             }
+            AppWindowMsg::Support => {
+                let parent = relm4::main_adw_application()
+                    .active_window()
+                    .unwrap_or_else(|| root.clone().upcast());
+
+                crate::ui::support_dialog::show(&parent);
+            }
             AppWindowMsg::Quit => {
                 if self.close.quitting {
                     return;
@@ -493,6 +501,15 @@ fn setup_app_actions(sender: &ComponentSender<AppWindow>) {
     action.connect_activate(move |_, _| {
         s.input(AppWindowMsg::About);
     });
+    app.add_action(&action);
+
+    let action = gtk::gio::SimpleAction::new("support", None);
+    let s = sender.clone();
+
+    action.connect_activate(move |_, _| {
+        s.input(AppWindowMsg::Support);
+    });
+
     app.add_action(&action);
 
     let action = gtk::gio::SimpleAction::new("quit", None);

@@ -306,3 +306,7 @@ columnview.query-results-table listview row:hover {
 .table-cell-pending {
   background-color: alpha(@warning_color, 0.15);
 }
+
+.support-heart {
+  color: @red_3;
+}

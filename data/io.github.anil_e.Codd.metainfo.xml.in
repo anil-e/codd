@@ -21,6 +21,7 @@
   <url type="vcs-browser">https://github.com/anil-e/codd</url>
   <url type="bugtracker">https://github.com/anil-e/codd/issues</url>
   <url type="translate">https://hosted.weblate.org/engage/codd/</url>
+  <url type="donation">https://ko-fi.com/anilee</url>
   <developer id="io.github.anil_e">
     <name>Anil Erdogan</name>
   </developer>

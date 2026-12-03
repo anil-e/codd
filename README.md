@@ -6,7 +6,7 @@ Codd is a lightweight native PostgreSQL client for GNOME, built with Rust, Relm4
 
 [![Get it on Flathub](https://flathub.org/api/badge)](https://flathub.org/apps/io.github.anil_e.Codd)
 
-The app started as a personal-use SQL editor: lightweight, native, focused, and built around clean PostgreSQL query workflows without Electron. It can save multiple PostgreSQL connections, but it is not trying to be a multi-engine database suite. It is still early and many extensions are planned, including richer result handling, editor actions, and more production-quality database tooling.
+The app started as a personal-use SQL editor: lightweight, native, focused, and built around clean PostgreSQL query workflows without Electron. It can save multiple PostgreSQL connections, but it is not trying to be a multi-engine database suite.
 
 ## Features
 
@@ -15,6 +15,7 @@ The app started as a personal-use SQL editor: lightweight, native, focused, and 
 - Browse tables and views
 - Inspect table structure, including columns, indexes, constraints, foreign keys, and triggers
 - Write SQL with syntax highlighting, line numbers, and schema-aware completion
+- Format selected SQL or the entire query editor
 - Open and save UTF-8 SQL files in query tabs, with conflict checks and recovery of unsaved edits
 - Reuse automatically saved query history per database
 - Browse table rows with pagination, filters, custom SQL filters, and editable cell values
@@ -24,6 +25,10 @@ The app started as a personal-use SQL editor: lightweight, native, focused, and 
 - Export results as CSV
 - Generate common table scripts from the object sidebar
 - Rename, truncate, and delete tables or views from the object sidebar
+
+## Support Codd
+
+Codd is free and open source, independently developed in my spare time. If you enjoy using Codd, consider supporting its development on [Ko-fi](https://ko-fi.com/anilee) or [GitHub Sponsors](https://github.com/sponsors/anil-e).
 
 ## Translations
 
