@@ -9,7 +9,7 @@ msgstr ""
 "Project-Id-Version: codd\n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: 2026-10-25 16:18+0100\n"
-"PO-Revision-Date: 2026-12-02 07:44+0000\n"
+"PO-Revision-Date: 2026-12-07 11:51+0000\n"
 "Last-Translator: fserrador <fserrador@users.noreply.hosted.weblate.org>\n"
 "Language-Team: Spanish <https://hosted.weblate.org/projects/codd/ui/es/>\n"
 "Language: es\n"
@@ -17,7 +17,7 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=n != 1;\n"
-"X-Generator: Weblate 2026.12.1.dev0\n"
+"X-Generator: Weblate 2026.12.2.dev0\n"
 
 #: src/menus.rs:11
 msgid "_New Connection"
@@ -49,7 +49,7 @@ msgstr "_Atajos de teclado"
 
 #: src/menus.rs:49
 msgid "_About Codd"
-msgstr "Acerca de _Codd"
+msgstr "Acerca _de Codd"
 
 #: src/menus.rs:50
 msgid "_Quit"
@@ -1746,7 +1746,7 @@ msgstr ""
 
 #: src/ui/components/table_browser/insert_row.rs:258
 msgid "Review the copied values before inserting the duplicate row."
-msgstr ""
+msgstr "Revise los valores copiados antes de insertar la fila duplicada."
 
 #: src/ui/components/table_browser/insert_row.rs:262
 msgid "Insert"
@@ -1754,7 +1754,7 @@ msgstr "Insertar"
 
 #: src/ui/components/table_browser/insert_row.rs:263
 msgid "Duplicate"
-msgstr ""
+msgstr "Duplicar"
 
 #: src/ui/components/table_browser/insert_row.rs:392
 msgid "NULL"
@@ -1841,49 +1841,53 @@ msgstr ""
 
 #: src/ui/components/table_browser/refresh.rs:40
 msgid "Automatic refresh paused: tab hidden or window minimized"
-msgstr ""
+msgstr "Refresco automático pausado: tabulación ocultada o ventada minimizada"
 
 #: src/ui/components/table_browser/refresh.rs:42
 msgid "Automatic refresh paused: disconnected"
-msgstr ""
+msgstr "Refresco automático pausado: desconectado"
 
 #: src/ui/components/table_browser/refresh.rs:44
 msgid "Automatic refresh paused: commit or discard pending edits"
-msgstr ""
+msgstr "Refresco automático pausado: efectuación o descarte pendiente editados"
 
 #: src/ui/components/table_browser/refresh.rs:46
 msgid "Automatic refresh paused: tab is closing"
-msgstr ""
+msgstr "Refresco automático pausado: tabulador está cerrado"
 
 #: src/ui/components/table_browser/refresh.rs:48
 msgid "Automatic refresh paused: close the editor, menu, or dialog"
 msgstr ""
+"Actualización automática pausada: cierre el editor, el menú o el cuadro de "
+"diálogo"
 
 #: src/ui/components/table_browser/refresh.rs:50
 msgid "Automatic refresh paused: database operation in progress"
-msgstr ""
+msgstr "Refresco automático pausado: operación de base de datos en curso"
 
 #: src/ui/components/table_browser/refresh.rs:52
 msgid "Automatic refresh paused: no page loaded"
-msgstr ""
+msgstr "Refresco automático pausada: ninguna página cargada"
 
 #: src/ui/components/table_browser/refresh.rs:64
 msgid "Refreshing rows..."
-msgstr ""
+msgstr "Refrescando filas…"
 
 #: src/ui/components/table_browser/refresh.rs:67
 #, rust-format
 msgid "Refresh every {seconds} seconds"
-msgstr ""
+msgstr "Refrescando cada {seconds} segundos"
 
 #: src/ui/components/table_browser/refresh.rs:71
 msgid "Refresh rows (automatic refresh is off)"
-msgstr ""
+msgstr "Refresca filas (refresco automático está apagado)"
 
 #: src/ui/components/table_browser/refresh.rs:198
 msgid ""
 "The table structure changed. Clear filters or sorting and refresh again."
 msgstr ""
+"La tabla de estructura ha cambiado. Vacíe los filtros u ordene y refresque "
+"otra vez."
 
 #: src/ui/components/table_structure.rs:146 src/ui/components/table_view.rs:331
 msgid "Structure"
@@ -1911,7 +1915,7 @@ msgstr "Copiar nombre"
 
 #: src/ui/components/table_structure.rs:404
 msgid "Drop..."
-msgstr "Eliminar..."
+msgstr "Descender…"
 
 #: src/ui/components/table_structure.rs:410
 msgid "Column name copied."
@@ -2026,23 +2030,23 @@ msgstr "Diferible"
 
 #: src/ui/components/table_view.rs:169
 msgid "Duplicate selected row"
-msgstr ""
+msgstr "Duplica fila seleccionada"
 
 #: src/ui/components/table_view.rs:180
 msgid "Delete selected row"
-msgstr "Eliminar fila seleccionada"
+msgstr "Borra la fila seleccionada"
 
 #: src/ui/components/table_view.rs:217 src/ui/components/table_view.rs:238
 msgid "Automatic Refresh"
-msgstr ""
+msgstr "Refresco Automático"
 
 #: src/ui/components/table_view.rs:219
 msgid "Refresh"
-msgstr "Actualizar"
+msgstr "Refrescar"
 
 #: src/ui/components/table_view.rs:249
 msgid "Interval (seconds)"
-msgstr ""
+msgstr "Intervalo (segundos)"
 
 #: src/ui/components/table_view.rs:327
 msgid "Content"
@@ -2087,14 +2091,16 @@ msgstr "Explore datos de tablas de PostgreSQL con paginación y filtros"
 msgid ""
 "Edit multiple cells and rows, then commit all changes in one transaction"
 msgstr ""
+"Edita múltiples celdas y filas, después efectúe todos los cambios en una "
+"transacción"
 
 #: data/io.github.anil_e.Codd.metainfo.xml.in:49
 msgid ""
 "Insert new table rows with defaults, NULL values and PostgreSQL type "
 "validation"
 msgstr ""
-"Inserte nuevas filas con valores por defecto, valores NULL y validación de "
-"tipo de PostgreSQL"
+"Inserte filas de tabla nuevas con valores por defecto, valores NULL y "
+"validación de tipo de PostgreSQL"
 
 #: data/io.github.anil_e.Codd.metainfo.xml.in:53
 msgid ""
@@ -2195,17 +2201,17 @@ msgstr "Consulta"
 #: data/ui/shortcuts-dialog.ui:83
 msgctxt "shortcut window"
 msgid "Open SQL Files"
-msgstr ""
+msgstr "Abrir archivos SQL"
 
 #: data/ui/shortcuts-dialog.ui:89
 msgctxt "shortcut window"
 msgid "Save SQL File"
-msgstr ""
+msgstr "Guardar archivos SQL"
 
 #: data/ui/shortcuts-dialog.ui:95
 msgctxt "shortcut window"
 msgid "Save SQL File As"
-msgstr ""
+msgstr "Guardar archivo SQL como"
 
 #: data/ui/shortcuts-dialog.ui:101
 msgctxt "shortcut window"
