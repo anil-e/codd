@@ -257,7 +257,7 @@ msgstr ""
 #: src/ui/components/csv_export_dialog.rs:91
 #: src/ui/components/start_screen.rs:333 src/ui/components/start_screen.rs:369
 #: src/ui/components/editor.rs:274
-#: src/ui/components/table_browser/cell_editor.rs:93
+#: src/ui/components/table_browser/cell_editor.rs:47
 #: src/ui/components/table_browser/delete_row.rs:31
 #: src/ui/components/table_browser/editing.rs:293
 #: src/ui/components/table_browser/insert_row.rs:272
@@ -841,7 +841,6 @@ msgid "column"
 msgstr ""
 
 #: src/models/completion.rs:426
-#: src/ui/components/table_browser/cell_editor.rs:32
 #: src/ui/components/table_structure/columns.rs:59
 msgid "Type"
 msgstr ""
@@ -1273,7 +1272,7 @@ msgid "Clear"
 msgstr ""
 
 #: src/ui/components/editor.rs:233
-#: src/ui/components/table_browser/cell_editor.rs:99
+#: src/ui/components/table_browser/cell_editor.rs:120
 #: src/ui/components/table_browser/filters.rs:444
 msgid "Apply"
 msgstr ""
@@ -1432,13 +1431,13 @@ msgstr ""
 msgid "First page"
 msgstr ""
 
-#: src/ui/components/table_browser.rs:522
-#: src/ui/components/table_browser/reference_dialog/picker_pane.rs:202
+#: src/ui/components/table_browser.rs:474
+#: src/ui/components/table_browser/reference_dialog/picker_pane.rs:210
 msgid "Previous page"
 msgstr ""
 
-#: src/ui/components/table_browser.rs:556
-#: src/ui/components/table_browser/reference_dialog/picker_pane.rs:203
+#: src/ui/components/table_browser.rs:508
+#: src/ui/components/table_browser/reference_dialog/picker_pane.rs:211
 msgid "Next page"
 msgstr ""
 
@@ -1539,7 +1538,8 @@ msgstr ""
 msgid "{first}-{last} rows"
 msgstr ""
 
-#: src/ui/components/table_browser.rs:1839
+#: src/ui/components/table_browser.rs:1667
+#: src/ui/components/table_browser/cell_editor.rs:32
 msgid "Edit Value"
 msgstr ""
 
@@ -1556,23 +1556,27 @@ msgstr ""
 msgid "Delete Row..."
 msgstr ""
 
-#: src/ui/components/table_browser/cell_editor.rs:40
+#: src/ui/components/table_browser/cell_editor.rs:61
+msgid "Value (currently NULL)"
+msgstr ""
+
+#: src/ui/components/table_browser/cell_editor.rs:63
 #: src/ui/components/table_browser/filters.rs:314
-#: src/ui/components/table_browser/insert_row.rs:389
-#: src/ui/components/table_browser/insert_row.rs:630
+#: src/ui/components/table_browser/insert_row.rs:588
+#: src/ui/components/table_browser/insert_row.rs:858
 msgid "Value"
 msgstr ""
 
-#: src/ui/components/table_browser/cell_editor.rs:49
+#: src/ui/components/table_browser/cell_editor.rs:81
 msgid ""
 "Use Set NULL to store a database NULL. Empty text is saved as empty text."
 msgstr ""
 
-#: src/ui/components/table_browser/cell_editor.rs:51
+#: src/ui/components/table_browser/cell_editor.rs:83
 msgid "This column is not nullable."
 msgstr ""
 
-#: src/ui/components/table_browser/cell_editor.rs:94
+#: src/ui/components/table_browser/cell_editor.rs:114
 msgid "Set NULL"
 msgstr ""
 
@@ -1729,8 +1733,8 @@ msgstr ""
 msgid "Duplicate"
 msgstr ""
 
-#: src/ui/components/table_browser/insert_row.rs:392
-#: src/ui/components/table_browser/reference_dialog.rs:225
+#: src/ui/components/table_browser/insert_row.rs:591
+#: src/ui/components/table_browser/reference_dialog.rs:270
 msgid "NULL"
 msgstr ""
 
@@ -1809,12 +1813,13 @@ msgid ""
 "The view {name} could not be found. It may have been renamed or dropped."
 msgstr ""
 
-#: src/ui/components/table_browser/grid.rs:240
-msgid "Open referenced record"
+#: src/ui/components/table_browser/cell_editor.rs:129
+#: src/ui/components/table_browser/cell_editor.rs:279
+msgid "Choose referenced record"
 msgstr ""
 
-#: src/ui/components/table_browser/cell_editor.rs:371
-msgid "Choose referenced record"
+#: src/ui/components/table_browser/grid.rs:231
+msgid "Open referenced record"
 msgstr ""
 
 #: src/ui/components/table_browser/insert_row.rs:441
@@ -1828,21 +1833,21 @@ msgstr ""
 msgid "Cannot use this record"
 msgstr ""
 
-#: src/ui/components/table_browser/reference_dialog.rs:184
+#: src/ui/components/table_browser/reference_dialog.rs:186
 msgid "Permission denied for the referenced record."
 msgstr ""
 
-#: src/ui/components/table_browser/reference_dialog.rs:187
+#: src/ui/components/table_browser/reference_dialog.rs:189
 msgid "Could not load referenced data."
-msgstr ""
-
-#: src/ui/components/table_browser/reference_dialog.rs:205
-msgid "Choose a Record"
 msgstr ""
 
 #: src/ui/components/table_browser/reference_dialog/picker_pane.rs:84
 #, rust-format
 msgid "Page {page}"
+msgstr ""
+
+#: src/ui/components/table_browser/reference_dialog/picker_pane.rs:89
+msgid "No relationships available."
 msgstr ""
 
 #: src/ui/components/table_browser/reference_dialog/picker_pane.rs:97
@@ -1857,38 +1862,46 @@ msgstr ""
 msgid "No matching records."
 msgstr ""
 
-#: src/ui/components/table_browser/reference_dialog/picker_pane.rs:180
+#: src/ui/components/table_browser/reference_dialog.rs:207
+msgid "Choose a Record"
+msgstr ""
+
+#: src/ui/components/table_browser/reference_dialog/picker_pane.rs:183
+msgid "Relationship"
+msgstr ""
+
+#: src/ui/components/table_browser/reference_dialog/picker_pane.rs:188
 msgid "Search records"
 msgstr ""
 
-#: src/ui/components/table_browser/reference_dialog/picker_pane.rs:282
+#: src/ui/components/table_browser/reference_dialog/picker_pane.rs:290
 msgid "Checking record…"
 msgstr ""
 
-#: src/ui/components/table_browser/reference_dialog/picker_pane.rs:307
+#: src/ui/components/table_browser/reference_dialog/picker_pane.rs:315
 msgid ""
 "This record is no longer visible or its key cannot be stored in the source "
 "field."
 msgstr ""
 
-#: src/ui/components/table_browser/reference_dialog.rs:250
 #: src/ui/components/table_browser/reference_dialog/picker_pane.rs:41
+#: src/ui/components/table_browser/reference_dialog.rs:252
 msgid "Referenced Record"
 msgstr ""
 
-#: src/ui/components/table_browser/reference_dialog.rs:205
+#: src/ui/components/table_browser/reference_dialog.rs:254
 msgid "Loading record…"
 msgstr ""
 
-#: src/ui/components/table_browser/reference_dialog.rs:214
+#: src/ui/components/table_browser/reference_dialog.rs:263
 msgid "No visible columns."
 msgstr ""
 
-#: src/ui/components/table_browser/reference_dialog.rs:223
+#: src/ui/components/table_browser/reference_dialog.rs:268
 msgid "Empty text"
 msgstr ""
 
-#: src/ui/components/table_browser/reference_dialog.rs:241
+#: src/ui/components/table_browser/reference_dialog.rs:286
 msgid "Record not found or not visible."
 msgstr ""
 

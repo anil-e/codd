@@ -10,13 +10,23 @@ use crate::models::table_browser::{
     ColumnTypeGroup, TableCell, TableCellChange, TableColumn, TablePage, TableRowEdit,
 };
 use crate::ui::components::table_browser::{
-    TableBrowser, TableBrowserCommandOutput, TableBrowserMsg, TableBrowserOutput, close_popover,
+    TableBrowser, TableBrowserCommandOutput, TableBrowserMsg, TableBrowserOutput,
 };
 
 use super::InsertRowAction;
-use super::cell_editor::show_edit_cell_popover;
+use super::cell_editor::{CellEditValue, cell_dialog, reference_columns, reference_values};
 use super::closing::CloseSession;
 use super::pagination::PaginationAction;
+
+#[derive(Debug)]
+pub struct CellEdit {
+    origin: gtk::glib::WeakRef<adw::Dialog>,
+    generation: u64,
+    row_index: usize,
+    column_index: usize,
+    version: String,
+    value: CellEditValue,
+}
 
 impl TableBrowser {
     pub fn has_pending_edits(&self) -> bool {
@@ -125,9 +135,7 @@ impl TableBrowser {
         );
         let editing = matches!(
             msg,
-            TableBrowserMsg::EditCellRequested { .. }
-                | TableBrowserMsg::EditCellFromMenu { .. }
-                | TableBrowserMsg::CellEditSubmitted { .. }
+            TableBrowserMsg::EditCellRequested { .. } | TableBrowserMsg::CellEditSubmitted(_)
         );
 
         if replacement && (self.has_pending_edits() || self.input_locked()) {
@@ -154,7 +162,7 @@ impl TableBrowser {
         self.context_dirty.set(false);
         self.edits_error = None;
         self.commit_unknown = false;
-        close_popover(&mut self.edit_popover);
+        self.close_cell_editor();
     }
 
     pub(super) fn save_edits(&mut self, sender: &ComponentSender<Self>) {
@@ -214,6 +222,7 @@ impl TableBrowser {
 
         let object = page.object.clone();
         let columns = page.columns.clone();
+        let foreign_keys = page.foreign_keys.clone();
         let generation = self.page_generation;
         let id = self.allocate_request_id();
 
@@ -224,10 +233,12 @@ impl TableBrowser {
         self.is_loading = true;
         self.context_busy.set(true);
         self.close_context_menu();
-        close_popover(&mut self.edit_popover);
+        self.close_cell_editor();
 
         sender.oneshot_command(async move {
-            let result = db::browser::apply_table_edits(&pool, &object, &columns, &edits).await;
+            let result =
+                db::browser::apply_table_edits(&pool, &object, &columns, &foreign_keys, &edits)
+                    .await;
 
             TableBrowserCommandOutput::EditsSaved {
                 id,
@@ -269,7 +280,7 @@ impl TableBrowser {
         self.page_generation = self.page_generation.wrapping_add(1);
         self.context_busy.set(true);
         self.close_context_menu();
-        close_popover(&mut self.edit_popover);
+        self.close_cell_editor();
 
         if !self.has_pending_edits() {
             let _ = sender.output(TableBrowserOutput::EditsClosePrepared(id));
@@ -341,14 +352,21 @@ impl TableBrowser {
         reload
     }
 
-    pub(super) fn open_edit_popover(
+    pub(super) fn close_cell_editor(&mut self) {
+        if let Some(dialog) = self.edit_dialog.take() {
+            dialog.close();
+        }
+    }
+
+    pub(super) fn open_cell_editor(
         &mut self,
-        anchor: &gtk::Label,
         row_index: usize,
         column_index: usize,
         sender: &ComponentSender<Self>,
         root: &gtk::Box,
     ) {
+        self.close_cell_editor();
+
         let Some(page) = self.page.as_ref() else {
             return;
         };
@@ -383,68 +401,123 @@ impl TableBrowser {
             return;
         }
 
-        close_popover(&mut self.edit_popover);
+        let keys = page
+            .foreign_keys
+            .iter()
+            .filter(|key| {
+                reference_columns(key, &page.columns, column_index, TableColumn::is_editable)
+                    .is_some()
+            })
+            .cloned()
+            .collect();
 
-        self.edit_popover = Some(show_edit_cell_popover(
-            anchor,
-            column,
-            cell,
-            sender.clone(),
-            self.page_generation,
-            row_index,
-            column_index,
-        ));
-        if let Some(popover) = &self.edit_popover {
-            let input = sender.input_sender().clone();
-            popover.connect_visible_notify(move |_| {
-                let _ = input.send(TableBrowserMsg::RefreshActivityChanged);
-            });
-        }
+        let references = self.pool.clone().map(|pool| (pool, keys));
+        let generation = self.page_generation;
+        let version = page.row_versions[row_index].clone();
+        let input = sender.input_sender().clone();
+
+        let dialog = cell_dialog(column, cell, references, move |dialog, value| {
+            let _ = input.send(TableBrowserMsg::CellEditSubmitted(CellEdit {
+                origin: dialog.downgrade(),
+                generation,
+                row_index,
+                column_index,
+                version: version.clone(),
+                value,
+            }));
+        });
+
+        let input = sender.input_sender().clone();
+
+        dialog.connect_closed(move |dialog| {
+            let _ = input.send(TableBrowserMsg::CellEditorClosed(dialog.downgrade()));
+        });
+
+        dialog.present(Some(root));
+        self.edit_dialog = Some(dialog);
     }
 
-    pub(super) fn stage_cell(
-        &mut self,
-        page_generation: u64,
-        row_index: usize,
-        column_index: usize,
-        value: Option<String>,
-    ) {
-        if page_generation != self.page_generation || self.input_locked() {
-            return;
+    pub(super) fn stage_cell_edit(&mut self, edit: CellEdit) -> bool {
+        let Some(origin) = edit.origin.upgrade() else {
+            return false;
+        };
+
+        if self.edit_dialog.as_ref() != Some(&origin) {
+            return false;
         }
 
-        close_popover(&mut self.edit_popover);
+        self.close_cell_editor();
+
+        if edit.generation != self.page_generation || self.input_locked() {
+            return false;
+        }
 
         let Some(page) = self.page.as_ref() else {
-            return;
+            return false;
         };
 
-        if validate_editable_cell(&page.object, &page.columns, column_index).is_err() {
-            return;
+        if self.object.as_ref() != Some(&page.object)
+            || edit.version.is_empty()
+            || page.row_versions.get(edit.row_index) != Some(&edit.version)
+            || validate_editable_cell(&page.object, &page.columns, edit.column_index).is_err()
+        {
+            return false;
         }
 
-        if page
-            .row_versions
-            .get(row_index)
-            .is_none_or(String::is_empty)
-        {
-            return;
-        }
         let Some(original) = page
             .rows
-            .get(row_index)
-            .and_then(|row| row.get(column_index))
+            .get(edit.row_index)
+            .filter(|row| row.len() == page.columns.len())
         else {
-            return;
+            return false;
         };
 
-        let cell = submitted_cell(value, &page.columns[column_index]);
-        stage_value(
-            &mut self.pending_edits,
-            (row_index, column_index),
-            original,
-            cell,
-        );
+        match edit.value {
+            CellEditValue::Manual(value) => {
+                let column = &page.columns[edit.column_index];
+
+                if value.is_none() && !column.is_nullable {
+                    return false;
+                }
+
+                stage_value(
+                    &mut self.pending_edits,
+                    (edit.row_index, edit.column_index),
+                    &original[edit.column_index],
+                    submitted_cell(value, column),
+                );
+            }
+            CellEditValue::Reference { key, values } => {
+                if !page.foreign_keys.contains(&key) {
+                    return false;
+                }
+
+                let Some(changes) = reference_values(
+                    &key,
+                    &page.columns,
+                    edit.column_index,
+                    TableColumn::is_editable,
+                    values,
+                ) else {
+                    return false;
+                };
+
+                for (index, value) in changes {
+                    stage_value(
+                        &mut self.pending_edits,
+                        (edit.row_index, index),
+                        &original[index],
+                        TableCell::new(value),
+                    );
+                }
+            }
+        }
+
+        self.finish_staging();
+        true
+    }
+
+    fn finish_staging(&mut self) {
         self.context_dirty.set(self.has_pending_edits());
 
         if !self.has_pending_edits() {
@@ -532,6 +605,7 @@ fn pending_counts(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::models::table_structure::TableForeignKey;
 
     #[test]
     fn save_completion_requires_matching_request_and_page_generation() {
@@ -589,6 +663,83 @@ mod tests {
             TableCell::new("NULL".into())
         );
         assert_eq!(submitted_cell(None, &column("text")), TableCell::null());
+    }
+
+    fn foreign_key() -> TableForeignKey {
+        use crate::models::table_structure::ForeignKeyAction;
+
+        TableForeignKey {
+            constraint_oid: 5,
+            name: "category_fk".into(),
+            columns: vec!["category".into(), "enabled".into()],
+            referenced_schema: "public".into(),
+            referenced_table: "categories".into(),
+            referenced_columns: vec!["name".into(), "active".into()],
+            on_update: ForeignKeyAction::NoAction,
+            on_delete: ForeignKeyAction::NoAction,
+            is_deferrable: false,
+            is_initially_deferred: false,
+        }
+    }
+
+    #[test]
+    fn picked_values_follow_constraint_order_without_coercing_enum_labels() {
+        let mut enabled = column("bool");
+        enabled.name = "enabled".into();
+        let mut category = column("category");
+        category.name = "category".into();
+        category.enum_values = vec!["NULL".into(), "".into()];
+        let columns = [enabled, category];
+
+        let changes = |values| {
+            reference_values(
+                &foreign_key(),
+                &columns,
+                0,
+                TableColumn::is_editable,
+                values,
+            )
+        };
+
+        assert_eq!(
+            changes(vec!["NULL".into(), "t".into()]),
+            Some(vec![(1, "NULL".into()), (0, "true".into())])
+        );
+        assert_eq!(
+            changes(vec!["".into(), "f".into()]),
+            Some(vec![(1, "".into()), (0, "false".into())])
+        );
+        assert_eq!(changes(vec!["NULL".into()]), None);
+        assert_eq!(changes(vec!["NULL".into(), "unknown".into()]), None);
+        assert_eq!(changes(vec!["unknown".into(), "t".into()]), None);
+    }
+
+    #[test]
+    fn composite_picker_requires_every_column_to_be_writable_for_its_workflow() {
+        let mut category = column("text");
+        category.name = "category".into();
+        let mut enabled = column("bool");
+        enabled.name = "enabled".into();
+        enabled.is_primary_key = true;
+        let mut columns = [category, enabled, column("text")];
+
+        let pick = |columns: &[TableColumn], index, writable| {
+            reference_values(
+                &foreign_key(),
+                columns,
+                index,
+                writable,
+                vec!["A".into(), "true".into()],
+            )
+        };
+
+        assert!(pick(&columns, 0, TableColumn::is_insertable).is_some());
+        assert!(pick(&columns, 0, TableColumn::is_editable).is_none());
+        assert!(pick(&columns, 2, TableColumn::is_insertable).is_none());
+        assert!(pick(&columns[..1], 0, TableColumn::is_insertable).is_none());
+
+        columns[1].is_generated = true;
+        assert!(pick(&columns, 0, TableColumn::is_insertable).is_none());
     }
 
     #[test]

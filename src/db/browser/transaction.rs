@@ -44,6 +44,7 @@ pub async fn apply_table_edits(
     pool: &PgPool,
     object: &DatabaseObject,
     columns: &[TableColumn],
+    foreign_keys: &[TableForeignKey],
     edits: &[TableRowEdit],
 ) -> Result<(), TableEditError> {
     validate_edits(object, columns, edits)?;
@@ -53,7 +54,7 @@ pub async fn apply_table_edits(
     }
 
     let mut transaction = pool.begin().await?;
-    let result = apply_locked_edits(&mut transaction, object, columns, edits).await;
+    let result = apply_locked_edits(&mut transaction, object, columns, foreign_keys, edits).await;
 
     if let Err(error) = result {
         transaction.rollback().await?;
@@ -193,6 +194,7 @@ async fn apply_locked_edits(
     transaction: &mut Transaction<'_, Postgres>,
     object: &DatabaseObject,
     columns: &[TableColumn],
+    foreign_keys: &[TableForeignKey],
     edits: &[TableRowEdit],
 ) -> Result<(), TableEditError> {
     sqlx::query("SET LOCAL lock_timeout = '5s'")
@@ -218,6 +220,15 @@ async fn apply_locked_edits(
     .fetch_all(&mut **transaction)
     .await?;
 
+    let expected = written_foreign_keys(
+        foreign_keys,
+        edits.iter().flat_map(|edit| {
+            edit.changes
+                .iter()
+                .map(|change| &columns[change.column_index])
+        }),
+    );
+
     if metadata.len() != columns.len()
         || metadata.iter().zip(columns).any(|(actual, expected)| {
             actual.name != expected.name
@@ -228,6 +239,7 @@ async fn apply_locked_edits(
                 || actual.is_generated != expected.is_generated
                 || actual.ordinal_position != expected.ordinal_position
         })
+        || !foreign_keys_are_current(transaction, object, &expected).await?
     {
         return Err(TableEditError::Failed(
             "The table definition has changed. Reload before saving.".to_string(),
@@ -318,6 +330,14 @@ mod tests {
     use crate::db::browser::load_table_page;
     use crate::models::database_object::DatabaseObjectKind;
     use crate::models::table_browser::{TableCell, TableCellChange, TablePage};
+
+    async fn save(
+        pool: &PgPool,
+        page: &TablePage,
+        edits: &[TableRowEdit],
+    ) -> Result<(), TableEditError> {
+        apply_table_edits(pool, &page.object, &page.columns, &page.foreign_keys, edits).await
+    }
 
     fn edit(page: &TablePage, row_index: usize, values: &[(usize, &str)]) -> TableRowEdit {
         TableRowEdit {
@@ -504,7 +524,7 @@ mod tests {
         };
 
         assert!(matches!(
-            apply_table_edits(&reader, &object, &page.columns, &[staged]).await,
+            save(&reader, &page, &[staged]).await,
             Err(TableEditError::Failed(_))
         ));
 
@@ -571,6 +591,128 @@ mod tests {
 
     #[tokio::test]
     #[ignore = "requires DATABASE_URL pointing to a disposable PostgreSQL database"]
+    async fn stale_fk_retarget_blocks_only_writes_to_the_key() {
+        use super::super::editing::{TableRowInsertError, insert_table_row};
+        use crate::models::table_browser::TableInsertValue::{Default, Value};
+
+        let pool = PgPool::connect(&std::env::var("DATABASE_URL").unwrap())
+            .await
+            .unwrap();
+        let schema = format!("retarget_{}", uuid::Uuid::new_v4().simple());
+
+        let object = DatabaseObject {
+            schema: schema.clone(),
+            name: "child".into(),
+            kind: DatabaseObjectKind::Table,
+        };
+
+        let table = object.qualified_name();
+
+        sqlx::raw_sql(&format!(
+            "CREATE SCHEMA {schema};
+             CREATE TABLE {schema}.first_parent (id int PRIMARY KEY);
+             CREATE TABLE {schema}.second_parent (id int PRIMARY KEY);
+             INSERT INTO {schema}.first_parent VALUES (1), (2);
+             INSERT INTO {schema}.second_parent VALUES (1), (2);
+             CREATE TABLE {table} (id int PRIMARY KEY, parent int CONSTRAINT fk REFERENCES {schema}.first_parent, note text);
+             INSERT INTO {table} VALUES (1, 1, 'original')"
+        )).execute(&pool).await.unwrap();
+
+        let page = load_table_page(&pool, &object, 0, 10, &[], None)
+            .await
+            .unwrap();
+
+        sqlx::raw_sql(&format!(
+            "ALTER TABLE {table} DROP CONSTRAINT fk;
+             ALTER TABLE {table} ADD CONSTRAINT fk FOREIGN KEY (parent) REFERENCES {schema}.second_parent"
+        )).execute(&pool).await.unwrap();
+
+        let current = load_table_page(&pool, &object, 0, 10, &[], None)
+            .await
+            .unwrap();
+        let old = &page.foreign_keys[0];
+        let new = &current.foreign_keys[0];
+
+        assert_eq!(old.referenced_table, "first_parent");
+        assert_eq!(new.referenced_table, "second_parent");
+        assert_eq!(old.name, new.name);
+        assert_ne!(old.constraint_oid, new.constraint_oid);
+        assert_eq!(page.columns, current.columns);
+        assert_eq!(page.row_versions, current.row_versions);
+
+        assert!(matches!(
+            save(&pool, &page, &[edit(&page, 0, &[(1, "2")])]).await,
+            Err(TableEditError::Failed(message)) if message == "The table definition has changed. Reload before saving."
+        ));
+
+        let values = [Value("2".into()), Value("2".into()), Default];
+
+        assert!(matches!(
+            insert_table_row(&pool, &object, &page.columns, &page.foreign_keys, &values).await,
+            Err(TableRowInsertError::ForeignKeyChanged)
+        ));
+
+        assert_eq!(
+            load_table_page(&pool, &object, 0, 10, &[], None)
+                .await
+                .unwrap()
+                .rows,
+            page.rows
+        );
+
+        save(&pool, &page, &[edit(&page, 0, &[(2, "unrelated")])])
+            .await
+            .unwrap();
+
+        insert_table_row(
+            &pool,
+            &object,
+            &page.columns,
+            &page.foreign_keys,
+            &[Value("3".into()), Default, Default],
+        )
+        .await
+        .unwrap();
+
+        insert_table_row(
+            &pool,
+            &object,
+            &current.columns,
+            &current.foreign_keys,
+            &values,
+        )
+        .await
+        .unwrap();
+
+        let page = load_table_page(&pool, &object, 0, 10, &[], None)
+            .await
+            .unwrap();
+
+        save(&pool, &page, &[edit(&page, 0, &[(1, "2")])])
+            .await
+            .unwrap();
+
+        sqlx::raw_sql(&format!(
+            "ALTER TABLE {table} RENAME TO old_child;
+             CREATE TABLE {table} (LIKE {schema}.old_child INCLUDING ALL)"
+        ))
+        .execute(&pool)
+        .await
+        .unwrap();
+
+        assert!(matches!(
+            insert_table_row(&pool, &object, &page.columns, &page.foreign_keys, &values).await,
+            Err(TableRowInsertError::ForeignKeyChanged)
+        ));
+
+        sqlx::query(&format!("DROP SCHEMA {schema} CASCADE"))
+            .execute(&pool)
+            .await
+            .unwrap();
+    }
+
+    #[tokio::test]
+    #[ignore = "requires DATABASE_URL pointing to a disposable PostgreSQL database"]
     async fn staged_updates_are_atomic_and_detect_conflicts() {
         let pool = PgPool::connect(&std::env::var("DATABASE_URL").unwrap())
             .await
@@ -609,7 +751,7 @@ mod tests {
         let invalid = edit(&page, 1, &[(2, "9")]);
 
         assert!(matches!(
-            apply_table_edits(&pool, &object, &page.columns, &[valid.clone(), invalid]).await,
+            save(&pool, &page, &[valid.clone(), invalid]).await,
             Err(TableEditError::Failed(_))
         ));
         assert_eq!(
@@ -620,22 +762,17 @@ mod tests {
             page.rows
         );
         assert!(
-            apply_table_edits(
-                &pool,
-                &object,
-                &page.columns,
-                &[valid.clone(), valid.clone()]
-            )
-            .await
-            .is_err()
+            save(&pool, &page, &[valid.clone(), valid.clone()])
+                .await
+                .is_err()
         );
 
-        apply_table_edits(&pool, &object, &page.columns, std::slice::from_ref(&valid))
+        save(&pool, &page, std::slice::from_ref(&valid))
             .await
             .unwrap();
 
         assert!(matches!(
-            apply_table_edits(&pool, &object, &page.columns, &[valid]).await,
+            save(&pool, &page, &[valid]).await,
             Err(TableEditError::Conflict { row_index: 0 })
         ));
 
@@ -645,14 +782,14 @@ mod tests {
         let deferred = edit(&page, 1, &[(2, "5"), (3, "7")]);
 
         assert!(matches!(
-            apply_table_edits(&pool, &object, &page.columns, &[deferred]).await,
+            save(&pool, &page, &[deferred]).await,
             Err(TableEditError::Failed(_))
         ));
 
         let unique = edit(&page, 1, &[(3, "6")]);
 
         assert!(matches!(
-            apply_table_edits(&pool, &object, &page.columns, &[unique]).await,
+            save(&pool, &page, &[unique]).await,
             Err(TableEditError::Failed(_))
         ));
         assert_eq!(
@@ -670,7 +807,7 @@ mod tests {
         let external = edit(&page, 1, &[(3, "9")]);
 
         assert!(matches!(
-            apply_table_edits(&pool, &object, &page.columns, &[external]).await,
+            save(&pool, &page, &[external]).await,
             Err(TableEditError::Conflict { row_index: 1 })
         ));
 
@@ -686,13 +823,7 @@ mod tests {
         let deleted = edit(&page, 1, &[(3, "9")]);
 
         assert!(matches!(
-            apply_table_edits(
-                &pool,
-                &object,
-                &page.columns,
-                std::slice::from_ref(&deleted)
-            )
-            .await,
+            save(&pool, &page, std::slice::from_ref(&deleted)).await,
             Err(TableEditError::Conflict { row_index: 1 })
         ));
 
@@ -702,7 +833,7 @@ mod tests {
             .unwrap();
 
         assert!(matches!(
-            apply_table_edits(&pool, &object, &page.columns, &[deleted]).await,
+            save(&pool, &page, &[deleted]).await,
             Err(TableEditError::Conflict { row_index: 1 })
         ));
 
@@ -715,10 +846,9 @@ mod tests {
             .unwrap();
 
         assert!(matches!(
-            apply_table_edits(
+            save(
                 &pool,
-                &object,
-                &current.columns,
+                &current,
                 &[
                     edit(&current, 0, &[(3, "10")]),
                     edit(&current, 1, &[(3, "11")]),
@@ -782,10 +912,9 @@ mod tests {
             .unwrap();
 
         assert!(matches!(
-            apply_table_edits(
+            save(
                 &pool,
-                &partitioned,
-                &partition_page.columns,
+                &partition_page,
                 &[edit(&partition_page, 0, &[(1, "changed")])]
             )
             .await,
@@ -819,13 +948,7 @@ mod tests {
             .unwrap();
 
         assert!(matches!(
-            apply_table_edits(
-                &pool,
-                &object,
-                &page.columns,
-                &[edit(&page, 0, &[(3, "10")])]
-            )
-            .await,
+            save(&pool, &page, &[edit(&page, 0, &[(3, "10")])]).await,
             Err(TableEditError::Failed(_))
         ));
 

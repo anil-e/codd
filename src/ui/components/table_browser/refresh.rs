@@ -136,10 +136,7 @@ impl TableBrowser {
             closing: self.close_session.is_some(),
             popover: self.context_popover.is_visible()
                 || self.refresh_holds != 0
-                || self
-                    .edit_popover
-                    .as_ref()
-                    .is_some_and(|popover| popover.is_visible()),
+                || self.edit_dialog.is_some(),
             busy: self.is_loading
                 || self.edits_saving()
                 || self.is_refreshing

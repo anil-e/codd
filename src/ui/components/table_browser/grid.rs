@@ -1,5 +1,5 @@
 use std::borrow::Cow;
-use std::cell::{Cell, RefCell};
+use std::cell::Cell;
 use std::rc::Rc;
 
 use gettextrs::gettext;
@@ -13,7 +13,7 @@ use crate::models::table_browser::{ColumnTypeGroup, TableCell, TableColumn};
 use crate::models::table_structure::TableForeignKey;
 use crate::ui::components::cell_dialog::show_cell_value_dialog;
 use crate::ui::components::cell_style;
-use crate::ui::components::table_browser::{CopyTarget, EditTarget, TableBrowser, TableBrowserMsg};
+use crate::ui::components::table_browser::{CopyTarget, TableBrowser, TableBrowserMsg};
 
 use super::sorting::sync_sort_indicator;
 
@@ -47,7 +47,6 @@ struct CellFactoryContext {
     sender: ComponentSender<TableBrowser>,
     context_popover: gtk::PopoverMenu,
     copy_target: Rc<Cell<Option<CopyTarget>>>,
-    edit_target: Rc<RefCell<Option<EditTarget>>>,
     edit_action: gio::SimpleAction,
     duplicate_action: gio::SimpleAction,
     delete_action: gio::SimpleAction,
@@ -134,11 +133,6 @@ fn cell_factory(
                         row_index: row.index,
                         column_index,
                     }));
-                    *context.edit_target.borrow_mut() = Some(EditTarget {
-                        anchor: label.clone(),
-                        row_index: row.index,
-                        column_index,
-                    });
                     context.selection.set_selected(row.index as u32);
                     context
                         .edit_action
@@ -172,7 +166,6 @@ fn cell_factory(
                     if gesture.current_button() == gtk::gdk::BUTTON_PRIMARY {
                         let _ = context.sender.input_sender().send(
                             TableBrowserMsg::EditCellRequested {
-                                anchor: label.clone(),
                                 row_index: row.index,
                                 column_index,
                             },
@@ -288,30 +281,6 @@ fn cell_factory(
     });
 
     factory
-}
-
-fn reference_columns(
-    fk: &TableForeignKey,
-    columns: &[TableColumn],
-    column_index: usize,
-) -> Option<Vec<usize>> {
-    if fk.columns.len() != fk.referenced_columns.len() {
-        return None;
-    }
-
-    let mut indices = Vec::with_capacity(fk.columns.len());
-
-    for name in &fk.columns {
-        let index = columns.iter().position(|column| &column.name == name)?;
-
-        if indices.contains(&index) {
-            return None;
-        }
-
-        indices.push(index);
-    }
-
-    indices.contains(&column_index).then_some(indices)
 }
 
 fn reference_tuple(cells: &[TableCell], indices: &[usize]) -> Option<Vec<String>> {
@@ -537,7 +506,6 @@ fn sync_columns(
         sender: sender.clone(),
         context_popover: table_browser.context_popover.clone(),
         copy_target: table_browser.copy_target.clone(),
-        edit_target: table_browser.edit_target.clone(),
         edit_action: table_browser.edit_action.clone(),
         duplicate_action: table_browser.duplicate_action.clone(),
         delete_action: table_browser.delete_action.clone(),
@@ -553,7 +521,8 @@ fn sync_columns(
         let references = foreign_keys
             .iter()
             .filter_map(|fk| {
-                reference_columns(fk, columns, index).map(|indices| (fk.clone(), indices))
+                super::cell_editor::reference_columns(fk, columns, index, |_| true)
+                    .map(|indices| (fk.clone(), indices))
             })
             .collect();
 

@@ -9,6 +9,8 @@ use libadwaita::prelude::*;
 use relm4::gtk::{self, glib};
 use sqlx::PgPool;
 
+pub(super) use picker_pane::picker;
+
 use crate::db::browser::references;
 use crate::models::table_structure::TableForeignKey;
 

@@ -1,50 +1,83 @@
+mod value_input;
+
+use std::cell::Cell;
 use std::rc::Rc;
 
 use gettextrs::gettext;
+use libadwaita as adw;
 use libadwaita::prelude::*;
-use relm4::gtk;
-use relm4::gtk::glib;
-use relm4::prelude::*;
+use relm4::gtk::{self, glib};
 use sqlx::PgPool;
 
 use crate::models::table_browser::{ColumnTypeGroup, TableCell, TableColumn, TablePage};
 use crate::models::table_structure::TableForeignKey;
-use crate::ui::components::table_browser::{TableBrowser, TableBrowserMsg};
+use value_input::ValueInput;
 
-pub(super) fn show_edit_cell_popover(
-    anchor: &gtk::Label,
+#[derive(Debug)]
+pub enum CellEditValue {
+    Manual(Option<String>),
+    Reference {
+        key: TableForeignKey,
+        values: Vec<String>,
+    },
+}
+
+pub(super) fn cell_dialog(
     column: &TableColumn,
     cell: &TableCell,
-    sender: ComponentSender<TableBrowser>,
-    page_generation: u64,
-    row_index: usize,
-    column_index: usize,
-) -> gtk::Popover {
-    let editor = CellEditor::new(column, cell);
+    references: Option<(PgPool, Vec<TableForeignKey>)>,
+    submit: impl Fn(&adw::Dialog, CellEditValue) + 'static,
+) -> adw::Dialog {
+    let references = references.filter(|(_, keys)| !keys.is_empty());
+    let title = gettext("Edit Value");
 
-    let column_label = gtk::Label::builder()
-        .label(&column.name)
-        .halign(gtk::Align::Start)
-        .ellipsize(gtk::pango::EllipsizeMode::End)
+    let dialog = adw::Dialog::builder()
+        .title(&title)
+        .content_width(480)
+        .content_height(if references.is_some() { 560 } else { -1 })
+        .can_close(false)
         .build();
 
-    column_label.add_css_class("heading");
-
-    let type_label = gtk::Label::builder()
-        .label(format!("{}: {}", gettext("Type"), column.display_type))
-        .halign(gtk::Align::Start)
+    let header = adw::HeaderBar::builder()
+        .show_start_title_buttons(false)
+        .show_end_title_buttons(false)
         .build();
 
-    type_label.add_css_class("caption");
-    type_label.add_css_class("dim-label");
+    let subtitle = format!("{} ({})", column.name, column.display_type);
+    let cancel = gtk::Button::with_label(&gettext("Cancel"));
+    header.set_title_widget(Some(&adw::WindowTitle::new(&title, &subtitle)));
+    header.pack_start(&cancel);
+
+    let content = gtk::Box::builder()
+        .orientation(gtk::Orientation::Vertical)
+        .spacing(8)
+        .margin_top(12)
+        .margin_bottom(12)
+        .margin_start(12)
+        .margin_end(12)
+        .build();
+
+    let label = if cell.is_null {
+        gettext("Value (currently NULL)")
+    } else {
+        gettext("Value")
+    };
 
     let value_label = gtk::Label::builder()
-        .label(gettext("Value"))
-        .halign(gtk::Align::Start)
+        .label(&label)
+        .xalign(0.0)
+        .hexpand(true)
+        .wrap(true)
         .build();
 
-    value_label.add_css_class("caption");
-    value_label.add_css_class("dim-label");
+    let value_header = gtk::Box::new(gtk::Orientation::Horizontal, 8);
+    value_header.append(&value_label);
+    content.append(&value_header);
+
+    let editor = ValueInput::append(&content, column, cell);
+    let field = editor.field();
+    value_label.set_mnemonic_widget(Some(field));
+    field.update_property(&[gtk::accessible::Property::Label(&label)]);
 
     let value_hint = gtk::Label::builder()
         .label(if column.is_nullable {
@@ -52,260 +85,126 @@ pub(super) fn show_edit_cell_popover(
         } else {
             gettext("This column is not nullable.")
         })
-        .halign(gtk::Align::Start)
+        .xalign(0.0)
         .wrap(true)
         .build();
 
     value_hint.add_css_class("caption");
     value_hint.add_css_class("dim-label");
+    content.append(&value_hint);
 
-    let content = gtk::Box::builder()
-        .orientation(gtk::Orientation::Vertical)
-        .spacing(12)
-        .width_request(360)
-        .margin_top(12)
-        .margin_bottom(12)
-        .margin_start(12)
-        .margin_end(12)
-        .build();
+    let callback = Rc::new(Cell::new(Some(submit)));
 
-    let header = gtk::Box::builder()
-        .orientation(gtk::Orientation::Vertical)
-        .spacing(2)
-        .build();
-
-    header.append(&column_label);
-    header.append(&type_label);
-
-    let value_box = gtk::Box::builder()
-        .orientation(gtk::Orientation::Vertical)
-        .spacing(8)
-        .build();
-
-    value_box.append(&value_label);
-    value_box.append(&editor.widget);
-    value_box.append(&value_hint);
-
-    let actions = gtk::Box::builder()
-        .orientation(gtk::Orientation::Horizontal)
-        .spacing(8)
-        .halign(gtk::Align::End)
-        .build();
-
-    let cancel_button = gtk::Button::with_label(&gettext("Cancel"));
-    let null_button = gtk::Button::with_label(&gettext("Set NULL"));
-
-    null_button.add_css_class("flat");
-    null_button.set_visible(column.is_nullable);
-
-    let save_button = gtk::Button::with_label(&gettext("Apply"));
-
-    save_button.add_css_class("suggested-action");
-
-    actions.append(&cancel_button);
-    actions.append(&null_button);
-    actions.append(&save_button);
-
-    content.append(&header);
-    content.append(&value_box);
-    content.append(&actions);
-
-    let popover = gtk::Popover::builder()
-        .autohide(false)
-        .has_arrow(true)
-        .position(gtk::PositionType::Bottom)
-        .child(&content)
-        .build();
-
-    popover.set_parent(anchor);
-
-    popover.connect_closed(|popover| {
-        if popover.parent().is_some() {
-            popover.unparent();
+    let submit = glib::clone!(
+        #[weak]
+        dialog,
+        #[strong]
+        callback,
+        move |value| {
+            if let Some(callback) = callback.take() {
+                callback(&dialog, value);
+            }
         }
-    });
+    );
 
-    cancel_button.connect_clicked({
-        let popover = popover.clone();
-
-        move |_| {
-            popover.popdown();
-        }
-    });
-
-    null_button.connect_clicked({
-        let popover = popover.clone();
-        let sender = sender.clone();
-
-        move |_| {
-            submit_cell_edit(
-                &popover,
-                &sender,
-                page_generation,
-                row_index,
-                column_index,
-                None,
-            );
-        }
-    });
-
-    save_button.connect_clicked({
-        let popover = popover.clone();
-        let editor_value = editor.value.clone();
-        let sender = sender.clone();
-
-        move |_| {
-            submit_cell_edit(
-                &popover,
-                &sender,
-                page_generation,
-                row_index,
-                column_index,
-                Some(editor_value()),
-            );
-        }
-    });
-
-    popover.popup();
-    editor.grab_focus();
-
-    popover
-}
-
-fn submit_cell_edit(
-    popover: &gtk::Popover,
-    sender: &ComponentSender<TableBrowser>,
-    page_generation: u64,
-    row_index: usize,
-    column_index: usize,
-    submitted_value: Option<String>,
-) {
-    popover.set_sensitive(false);
-    popover.popdown();
-
-    let input = sender.input_sender().clone();
-
-    glib::idle_add_local_once(move || {
-        let _ = input.send(TableBrowserMsg::CellEditSubmitted {
-            page_generation,
-            row_index,
-            column_index,
-            value: submitted_value,
-        });
-    });
-}
-
-struct CellEditor {
-    widget: gtk::Widget,
-    value: Rc<dyn Fn() -> String>,
-    focus: gtk::Widget,
-}
-
-impl CellEditor {
-    fn new(column: &TableColumn, cell: &TableCell) -> Self {
-        if column.type_group == ColumnTypeGroup::Boolean && !column.is_array {
-            return Self::choice(
-                vec!["FALSE".to_string(), "TRUE".to_string()],
-                boolean_selection(&cell.value),
-            );
-        }
-
-        if !column.enum_values.is_empty() {
-            let selected = column
-                .enum_values
-                .iter()
-                .position(|value| value == &cell.value)
-                .unwrap_or(0);
-
-            return Self::choice(column.enum_values.clone(), selected);
-        }
-
-        Self::text(cell)
+    if column.is_nullable {
+        let null = gtk::Button::with_label(&gettext("Set NULL"));
+        let submit = submit.clone();
+        null.add_css_class("flat");
+        null.connect_clicked(move |_| submit(CellEditValue::Manual(None)));
+        value_header.append(&null);
     }
 
-    fn text(cell: &TableCell) -> Self {
-        let buffer = gtk::TextBuffer::new(None);
-        buffer.set_text(if cell.is_null { "" } else { &cell.value });
+    let apply = gtk::Button::with_label(&gettext("Apply"));
+    apply.add_css_class("suggested-action");
+    editor.enable_apply(&apply);
 
-        let value_editor = gtk::TextView::builder()
-            .buffer(&buffer)
-            .editable(true)
-            .wrap_mode(gtk::WrapMode::WordChar)
-            .top_margin(10)
-            .bottom_margin(10)
-            .left_margin(10)
-            .right_margin(10)
-            .height_request(180)
-            .build();
+    header.pack_end(&apply);
 
-        let scrolled = gtk::ScrolledWindow::builder()
-            .hexpand(true)
-            .vexpand(true)
-            .min_content_height(180)
-            .child(&value_editor)
-            .build();
+    if let Some((pool, keys)) = references {
+        let submit = submit.clone();
+        let heading = gettext("Choose referenced record");
 
-        let frame = gtk::Frame::new(None);
-        frame.set_child(Some(&scrolled));
-
-        let value = Rc::new(move || {
-            buffer
-                .text(&buffer.start_iter(), &buffer.end_iter(), true)
-                .to_string()
-        });
-
-        Self {
-            widget: frame.upcast(),
-            value,
-            focus: value_editor.upcast(),
-        }
-    }
-
-    fn choice(values: Vec<String>, selected: usize) -> Self {
-        let model = string_list(&values);
-        let dropdown = gtk::DropDown::builder()
-            .model(&model)
-            .selected(selected as u32)
-            .build();
-        dropdown.add_css_class("compact");
-
-        let values = Rc::new(values);
-        let value = {
-            let dropdown = dropdown.clone();
-            let values = values.clone();
-
-            Rc::new(move || {
-                values
-                    .get(dropdown.selected() as usize)
-                    .cloned()
-                    .unwrap_or_default()
+        let label = gtk::Label::builder()
+            .label(match keys.as_slice() {
+                [key] => format!(
+                    "{heading}: {}.{}",
+                    key.referenced_schema, key.referenced_table
+                ),
+                _ => heading,
             })
-        };
+            .xalign(0.0)
+            .wrap(true)
+            .wrap_mode(gtk::pango::WrapMode::WordChar)
+            .build();
 
-        Self {
-            widget: dropdown.clone().upcast(),
-            value,
-            focus: dropdown.upcast(),
+        let picker = super::reference_dialog::picker(
+            pool,
+            keys,
+            move |key: &TableForeignKey, values: Vec<String>| {
+                submit(CellEditValue::Reference {
+                    key: key.clone(),
+                    values,
+                });
+            },
+        );
+
+        picker.set_vexpand(true);
+        content.append(&gtk::Separator::new(gtk::Orientation::Horizontal));
+        content.append(&label);
+        content.append(&picker);
+    }
+
+    let toolbar = adw::ToolbarView::new();
+    toolbar.add_top_bar(&header);
+    toolbar.set_content(Some(&content));
+    dialog.set_child(Some(&toolbar));
+    dialog.set_focus(Some(field));
+
+    apply.connect_clicked(move |_| {
+        if let Some(value) = editor.value() {
+            submit(CellEditValue::Manual(Some(value)));
         }
-    }
+    });
 
-    fn grab_focus(&self) {
-        self.focus.grab_focus();
-    }
-}
+    cancel.connect_clicked(glib::clone!(
+        #[weak]
+        dialog,
+        move |_| {
+            dialog.close();
+        }
+    ));
 
-fn boolean_selection(value: &str) -> usize {
-    if value.eq_ignore_ascii_case("true") || value.eq_ignore_ascii_case("t") {
-        1
-    } else {
-        0
-    }
-}
+    let escape = gtk::ShortcutController::new();
+    escape.set_propagation_phase(gtk::PropagationPhase::Capture);
 
-fn string_list(values: &[String]) -> gtk::StringList {
-    let borrowed = values.iter().map(String::as_str).collect::<Vec<_>>();
+    escape.add_shortcut(gtk::Shortcut::new(
+        gtk::ShortcutTrigger::parse_string("Escape"),
+        Some(gtk::CallbackAction::new(|widget, _| {
+            if let Some(dialog) = widget.downcast_ref::<adw::Dialog>() {
+                dialog.close();
+            }
 
-    gtk::StringList::new(&borrowed)
+            glib::Propagation::Stop
+        })),
+    ));
+
+    dialog.add_controller(escape);
+
+    dialog.connect_close_attempt(glib::clone!(
+        #[strong]
+        callback,
+        move |dialog| {
+            callback.take();
+            dialog.force_close();
+        }
+    ));
+
+    dialog.connect_closed(move |_| {
+        callback.take();
+    });
+
+    dialog
 }
 
 pub(super) fn reference_columns(

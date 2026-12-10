@@ -9,7 +9,7 @@ use crate::ui::components::table_browser::{
 };
 
 use super::pagination::last_page_offset;
-use super::{close_popover, set_stack_child};
+use super::set_stack_child;
 
 impl TableBrowser {
     pub(super) fn load_page(
@@ -38,7 +38,7 @@ impl TableBrowser {
             abort_handle.abort();
         }
 
-        close_popover(&mut self.edit_popover);
+        self.close_cell_editor();
 
         self.refresh_timer.stop();
         self.active_last_page_request_id = None;
@@ -101,7 +101,7 @@ impl TableBrowser {
         self.cancel_background_refresh();
         self.refresh_timer.stop();
 
-        close_popover(&mut self.edit_popover);
+        self.close_cell_editor();
 
         if let Some(abort_handle) = self.active_abort_handle.take() {
             abort_handle.abort();

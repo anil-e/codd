@@ -6,7 +6,7 @@ use relm4::gtk;
 use relm4::gtk::{gio, glib};
 use relm4::prelude::*;
 use sqlx::PgPool;
-use std::cell::{Cell, RefCell};
+use std::cell::Cell;
 use std::collections::BTreeMap;
 use std::path::PathBuf;
 use std::rc::Rc;
@@ -87,11 +87,10 @@ pub struct TableBrowser {
     selection: gtk::SingleSelection,
     table_view: gtk::ColumnView,
     filter_panel: gtk::Box,
-    edit_popover: Option<gtk::Popover>,
+    edit_dialog: Option<adw::Dialog>,
     rendered_columns: Vec<String>,
     rendered_foreign_keys: Vec<crate::models::table_structure::TableForeignKey>,
     copy_target: Rc<Cell<Option<CopyTarget>>>,
-    edit_target: Rc<RefCell<Option<EditTarget>>>,
     edit_action: gio::SimpleAction,
     duplicate_action: gio::SimpleAction,
     delete_action: gio::SimpleAction,
@@ -115,13 +114,6 @@ pub struct BrowserUiState {
 
 #[derive(Debug, Clone, Copy)]
 pub(super) struct CopyTarget {
-    pub(super) row_index: usize,
-    pub(super) column_index: usize,
-}
-
-#[derive(Debug, Clone)]
-pub(super) struct EditTarget {
-    pub(super) anchor: gtk::Label,
     pub(super) row_index: usize,
     pub(super) column_index: usize,
 }
@@ -182,16 +174,11 @@ pub enum TableBrowserMsg {
         result: Result<TablePage, String>,
     },
     EditCellRequested {
-        anchor: gtk::Label,
         row_index: usize,
         column_index: usize,
     },
-    CellEditSubmitted {
-        page_generation: u64,
-        row_index: usize,
-        column_index: usize,
-        value: Option<String>,
-    },
+    CellEditSubmitted(editing::CellEdit),
+    CellEditorClosed(glib::WeakRef<adw::Dialog>),
     OpenReference {
         constraint: i64,
         values: Vec<String>,
@@ -220,11 +207,6 @@ pub enum TableBrowserMsg {
         result: DeleteRowResult,
     },
     SelectionChanged,
-    EditCellFromMenu {
-        anchor: gtk::Label,
-        row_index: usize,
-        column_index: usize,
-    },
     AppearanceChanged,
 }
 
@@ -600,7 +582,6 @@ impl Component for TableBrowser {
         table_view.add_controller(delete_key_controller(&sender));
 
         let copy_target = Rc::new(Cell::new(None));
-        let edit_target = Rc::new(RefCell::new(None));
         let context_busy = Rc::new(Cell::new(false));
 
         let context_popover = gtk::PopoverMenu::from_model(Some(&context_menu()));
@@ -614,7 +595,7 @@ impl Component for TableBrowser {
         });
 
         let (context_action_group, edit_action, duplicate_action, delete_action) =
-            context_action_group(copy_target.clone(), edit_target.clone(), sender.clone());
+            context_action_group(copy_target.clone(), sender.clone());
 
         root.insert_action_group("browser", Some(&context_action_group));
 
@@ -675,11 +656,10 @@ impl Component for TableBrowser {
             selection,
             table_view,
             filter_panel,
-            edit_popover: None,
+            edit_dialog: None,
             rendered_columns: Vec::new(),
             rendered_foreign_keys: Vec::new(),
             copy_target,
-            edit_target,
             edit_action,
             duplicate_action,
             delete_action,
@@ -718,8 +698,7 @@ impl Component for TableBrowser {
             if matches!(
                 msg,
                 TableBrowserMsg::EditCellRequested { .. }
-                    | TableBrowserMsg::EditCellFromMenu { .. }
-                    | TableBrowserMsg::CellEditSubmitted { .. }
+                    | TableBrowserMsg::CellEditSubmitted(_)
                     | TableBrowserMsg::InsertRow(
                         InsertRowAction::Open(_) | InsertRowAction::Confirmed(_)
                     )
@@ -789,12 +768,7 @@ impl Component for TableBrowser {
                     }
                 }
                 TableBrowserMsg::RefreshActivityChanged => {
-                    if self.context_popover.is_visible()
-                        || self
-                            .edit_popover
-                            .as_ref()
-                            .is_some_and(|popover| popover.is_visible())
-                    {
+                    if self.context_popover.is_visible() || self.edit_dialog.is_some() {
                         self.cancel_background_refresh();
                     }
                 }
@@ -986,7 +960,7 @@ impl Component for TableBrowser {
                 TableBrowserMsg::SchemaChanged => {
                     self.close_context_menu();
                     self.clear_selection();
-                    close_popover(&mut self.edit_popover);
+                    self.close_cell_editor();
                     self.offset = 0;
                     self.available_columns.clear();
                     self.draft_filters.clear();
@@ -1053,10 +1027,7 @@ impl Component for TableBrowser {
 
                     if self.is_refreshing {
                         if self.context_popover.is_visible()
-                            || self
-                                .edit_popover
-                                .as_ref()
-                                .is_some_and(|popover| popover.is_visible())
+                            || self.edit_dialog.is_some()
                             || self.refresh_holds != 0
                         {
                             self.cancel_background_refresh();
@@ -1111,7 +1082,6 @@ impl Component for TableBrowser {
                 }
 
                 TableBrowserMsg::EditCellRequested {
-                    anchor,
                     row_index,
                     column_index,
                 } => {
@@ -1119,17 +1089,19 @@ impl Component for TableBrowser {
                         return;
                     }
 
-                    self.open_edit_popover(&anchor, row_index, column_index, &sender, root);
+                    self.open_cell_editor(row_index, column_index, &sender, root);
                 }
 
-                TableBrowserMsg::CellEditSubmitted {
-                    page_generation,
-                    row_index,
-                    column_index,
-                    value,
-                } => {
-                    self.stage_cell(page_generation, row_index, column_index, value);
-                    render_table(self, &sender);
+                TableBrowserMsg::CellEditorClosed(origin) => {
+                    if self.edit_dialog.as_ref() == origin.upgrade().as_ref() {
+                        self.edit_dialog = None;
+                    }
+                }
+
+                TableBrowserMsg::CellEditSubmitted(edit) => {
+                    if self.stage_cell_edit(edit) {
+                        render_table(self, &sender);
+                    }
                 }
 
                 TableBrowserMsg::OpenReference { constraint, values } => {
@@ -1281,21 +1253,8 @@ impl Component for TableBrowser {
                     return;
                 }
 
-                TableBrowserMsg::EditCellFromMenu {
-                    anchor,
-                    row_index,
-                    column_index,
-                } => {
-                    if self.is_loading {
-                        return;
-                    }
-
-                    self.open_edit_popover(&anchor, row_index, column_index, &sender, root);
-                }
-
                 TableBrowserMsg::AppearanceChanged => {
                     self.close_context_menu();
-                    close_popover(&mut self.edit_popover);
                     self.rendered_columns.clear();
                     render_table(self, &sender);
                 }
@@ -1312,7 +1271,7 @@ impl Component for TableBrowser {
                 if reset || renamed.is_some() {
                     self.close_context_menu();
                     self.clear_selection();
-                    close_popover(&mut self.edit_popover);
+                    self.close_cell_editor();
                     self.offset = 0;
 
                     if reset {
@@ -1392,7 +1351,7 @@ impl Component for TableBrowser {
             abort_handle.abort();
         }
 
-        close_popover(&mut self.edit_popover);
+        self.close_cell_editor();
         self.close_context_menu();
 
         if self.context_popover.parent().is_some() {
@@ -1453,7 +1412,6 @@ impl TableBrowser {
     fn close_context_menu(&self) {
         self.context_popover.popdown();
         self.copy_target.set(None);
-        self.edit_target.borrow_mut().take();
         self.edit_action.set_enabled(false);
         self.duplicate_action.set_enabled(false);
         self.delete_action.set_enabled(false);
@@ -1694,16 +1652,6 @@ impl TableBrowser {
     }
 }
 
-fn close_popover(popover: &mut Option<gtk::Popover>) {
-    if let Some(popover) = popover.take() {
-        popover.popdown();
-
-        if popover.parent().is_some() {
-            popover.unparent();
-        }
-    }
-}
-
 fn copy_text_to_clipboard(text: &str) {
     if let Some(display) = gtk::gdk::Display::default() {
         display.clipboard().set_text(text);
@@ -1767,7 +1715,6 @@ fn delete_key_controller(sender: &ComponentSender<TableBrowser>) -> gtk::EventCo
 
 fn context_action_group(
     copy_target: Rc<Cell<Option<CopyTarget>>>,
-    edit_target: Rc<RefCell<Option<EditTarget>>>,
     sender: ComponentSender<TableBrowser>,
 ) -> (
     gio::SimpleActionGroup,
@@ -1779,18 +1726,17 @@ fn context_action_group(
     let edit_action = gio::SimpleAction::new("edit-cell", None);
     edit_action.set_enabled(false);
     edit_action.connect_activate({
-        let edit_target = edit_target.clone();
+        let target = copy_target.clone();
         let sender = sender.clone();
 
         move |_, _| {
-            let Some(target) = edit_target.borrow().clone() else {
+            let Some(target) = target.get() else {
                 return;
             };
 
             let _ = sender
                 .input_sender()
-                .send(TableBrowserMsg::EditCellFromMenu {
-                    anchor: target.anchor,
+                .send(TableBrowserMsg::EditCellRequested {
                     row_index: target.row_index,
                     column_index: target.column_index,
                 });

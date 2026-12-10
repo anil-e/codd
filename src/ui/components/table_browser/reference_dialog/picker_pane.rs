@@ -152,6 +152,14 @@ impl<F: Fn(&TableForeignKey, Vec<String>) + 'static> Picker<F> {
     }
 }
 
+pub(in crate::ui::components::table_browser) fn picker(
+    pool: PgPool,
+    keys: Vec<TableForeignKey>,
+    on_select: impl Fn(&TableForeignKey, Vec<String>) + 'static,
+) -> gtk::Widget {
+    picker_content(pool, keys, on_select).0.upcast()
+}
+
 pub(super) fn picker_content(
     pool: PgPool,
     relationships: Vec<TableForeignKey>,
