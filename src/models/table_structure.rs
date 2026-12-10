@@ -87,6 +87,7 @@ impl TableConstraintKind {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct TableForeignKey {
+    pub constraint_oid: i64,
     pub name: String,
     pub columns: Vec<String>,
     pub referenced_schema: String,

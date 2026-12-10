@@ -38,6 +38,7 @@ mod grid;
 mod insert_row;
 mod loading;
 mod pagination;
+mod reference_dialog;
 mod refresh;
 mod sorting;
 
@@ -61,7 +62,7 @@ pub struct TableBrowser {
     refresh_active: bool,
     refresh_error: Option<String>,
     refresh_last_state: Option<(Option<u32>, String)>,
-    refresh_dialog_open: Rc<Cell<bool>>,
+    refresh_holds: u32,
     refresh_toplevel: Option<(gtk::gdk::Toplevel, glib::SignalHandlerId)>,
     is_error: bool,
     status_title: String,
@@ -88,6 +89,7 @@ pub struct TableBrowser {
     filter_panel: gtk::Box,
     edit_popover: Option<gtk::Popover>,
     rendered_columns: Vec<String>,
+    rendered_foreign_keys: Vec<crate::models::table_structure::TableForeignKey>,
     copy_target: Rc<Cell<Option<CopyTarget>>>,
     edit_target: Rc<RefCell<Option<EditTarget>>>,
     edit_action: gio::SimpleAction,
@@ -189,6 +191,10 @@ pub enum TableBrowserMsg {
         row_index: usize,
         column_index: usize,
         value: Option<String>,
+    },
+    OpenReference {
+        constraint: i64,
+        values: Vec<String>,
     },
     CopyCell {
         row_index: usize,
@@ -642,7 +648,7 @@ impl Component for TableBrowser {
             refresh_active: false,
             refresh_error: None,
             refresh_last_state: None,
-            refresh_dialog_open: Rc::new(Cell::new(false)),
+            refresh_holds: 0,
             refresh_toplevel: None,
             is_error: false,
             status_title: gettext("Select a table"),
@@ -671,6 +677,7 @@ impl Component for TableBrowser {
             filter_panel,
             edit_popover: None,
             rendered_columns: Vec::new(),
+            rendered_foreign_keys: Vec::new(),
             copy_target,
             edit_target,
             edit_action,
@@ -733,9 +740,11 @@ impl Component for TableBrowser {
 
             match msg {
                 TableBrowserMsg::RefreshDialogChanged(open) => {
-                    self.refresh_dialog_open.set(open);
                     if open {
+                        self.refresh_holds += 1;
                         self.cancel_background_refresh();
+                    } else {
+                        self.refresh_holds = self.refresh_holds.saturating_sub(1);
                     }
                 }
                 TableBrowserMsg::SetAutoRefresh(seconds) => {
@@ -1048,7 +1057,7 @@ impl Component for TableBrowser {
                                 .edit_popover
                                 .as_ref()
                                 .is_some_and(|popover| popover.is_visible())
-                            || self.refresh_dialog_open.get()
+                            || self.refresh_holds != 0
                         {
                             self.cancel_background_refresh();
                             return;
@@ -1121,6 +1130,32 @@ impl Component for TableBrowser {
                 } => {
                     self.stage_cell(page_generation, row_index, column_index, value);
                     render_table(self, &sender);
+                }
+
+                TableBrowserMsg::OpenReference { constraint, values } => {
+                    if !self.input_locked()
+                        && let (Some(pool), Some(page)) = (&self.pool, &self.page)
+                        && self.object.as_ref() == Some(&page.object)
+                        && let Some(key) = page
+                            .foreign_keys
+                            .iter()
+                            .find(|key| key.constraint_oid == constraint)
+                    {
+                        let input = sender.input_sender().clone();
+
+                        let dialog = reference_dialog::show_record(
+                            root.upcast_ref(),
+                            pool.clone(),
+                            key.clone(),
+                            values,
+                        );
+
+                        sender.input(TableBrowserMsg::RefreshDialogChanged(true));
+
+                        dialog.connect_closed(move |_| {
+                            let _ = input.send(TableBrowserMsg::RefreshDialogChanged(false));
+                        });
+                    }
                 }
 
                 TableBrowserMsg::CopyCell {

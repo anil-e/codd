@@ -1,4 +1,5 @@
 use crate::models::database_object::DatabaseObject;
+use crate::models::table_structure::TableForeignKey;
 
 pub const DEFAULT_PAGE_SIZE: u32 = 100;
 pub const PAGE_SIZE_OPTIONS: &[u32] = &[50, 100, 250, 500];
@@ -113,6 +114,7 @@ pub enum TableInsertValue {
 pub struct TablePage {
     pub object: DatabaseObject,
     pub columns: Vec<TableColumn>,
+    pub foreign_keys: Vec<TableForeignKey>,
     pub rows: Vec<Vec<TableCell>>,
     pub row_versions: Vec<String>,
     pub offset: u32,

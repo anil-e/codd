@@ -2,6 +2,7 @@ use std::borrow::Cow;
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
+use gettextrs::gettext;
 use libadwaita::prelude::*;
 use relm4::gtk;
 use relm4::gtk::{gio, glib};
@@ -9,6 +10,7 @@ use relm4::prelude::*;
 
 use crate::models::database_object::DatabaseObjectKind;
 use crate::models::table_browser::{ColumnTypeGroup, TableCell, TableColumn};
+use crate::models::table_structure::TableForeignKey;
 use crate::ui::components::cell_dialog::show_cell_value_dialog;
 use crate::ui::components::cell_style;
 use crate::ui::components::table_browser::{CopyTarget, EditTarget, TableBrowser, TableBrowserMsg};
@@ -41,6 +43,7 @@ pub(super) struct TableBrowserRow {
 
 #[derive(Clone)]
 struct CellFactoryContext {
+    references: Vec<(TableForeignKey, Vec<usize>)>,
     sender: ComponentSender<TableBrowser>,
     context_popover: gtk::PopoverMenu,
     copy_target: Rc<Cell<Option<CopyTarget>>>,
@@ -74,6 +77,8 @@ fn cell_factory(
 ) -> gtk::SignalListItemFactory {
     let factory = gtk::SignalListItemFactory::new();
     let type_class = cell_style::type_group_class(type_group);
+    let references = context.references.clone();
+    let input = context.sender.input_sender().clone();
 
     factory.connect_setup(move |_, list_item| {
         let Some(list_item) = list_item.downcast_ref::<gtk::ListItem>() else {
@@ -181,7 +186,16 @@ fn cell_factory(
             gesture
         });
 
-        list_item.set_child(Some(&label));
+        if context.references.is_empty() {
+            list_item.set_child(Some(&label));
+        } else {
+            let cell = gtk::Box::new(gtk::Orientation::Horizontal, 0);
+            label.set_hexpand(true);
+            label.add_css_class("reference-value");
+
+            cell.append(&label);
+            list_item.set_child(Some(&cell));
+        }
     });
 
     factory.connect_bind(move |_, list_item| {
@@ -191,14 +205,72 @@ fn cell_factory(
         let Some(item) = list_item.item() else {
             return;
         };
-        let Some(label) = list_item.child().and_downcast::<gtk::Label>() else {
-            return;
-        };
         let Ok(row) = item.downcast::<glib::BoxedAnyObject>() else {
             return;
         };
 
         let row = row.borrow::<TableBrowserRow>();
+
+        let label = if let Some(cell) = list_item.child().and_downcast::<gtk::Box>() {
+            let Some(label) = cell.first_child().and_downcast::<gtk::Label>() else {
+                return;
+            };
+
+            if let Some(old_link) = label.next_sibling() {
+                cell.remove(&old_link);
+            }
+
+            let targets = references
+                .iter()
+                .filter_map(|(fk, indices)| {
+                    reference_tuple(&row.cells, indices).map(|values| (fk.clone(), values))
+                })
+                .collect::<Vec<_>>();
+
+            let has_link = !targets.is_empty();
+            label.set_width_chars(if has_link { 9 } else { 12 });
+            label.set_max_width_chars(if has_link { 25 } else { 28 });
+
+            if has_link {
+                let navigation = input.clone();
+
+                let link = super::reference_dialog::relationship_button(
+                    targets,
+                    "go-next-symbolic",
+                    &gettext("Open referenced record"),
+                    move |_, fk, values| {
+                        let _ = navigation.send(TableBrowserMsg::OpenReference {
+                            constraint: fk.constraint_oid,
+                            values: values.clone(),
+                        });
+                    },
+                );
+
+                if let Some(menu) = link.downcast_ref::<gtk::MenuButton>()
+                    && let Some(popover) = menu.popover()
+                {
+                    let opened = input.clone();
+                    let closed = input.clone();
+
+                    popover.connect_map(move |_| {
+                        let _ = opened.send(TableBrowserMsg::RefreshDialogChanged(true));
+                    });
+
+                    popover.connect_unmap(move |_| {
+                        let _ = closed.send(TableBrowserMsg::RefreshDialogChanged(false));
+                    });
+                }
+
+                link.set_valign(gtk::Align::Center);
+                cell.append(&link);
+            }
+
+            label
+        } else if let Some(label) = list_item.child().and_downcast::<gtk::Label>() {
+            label
+        } else {
+            return;
+        };
 
         if row.pending_columns.contains(&column_index) {
             label.add_css_class("table-cell-pending");
@@ -216,6 +288,40 @@ fn cell_factory(
     });
 
     factory
+}
+
+fn reference_columns(
+    fk: &TableForeignKey,
+    columns: &[TableColumn],
+    column_index: usize,
+) -> Option<Vec<usize>> {
+    if fk.columns.len() != fk.referenced_columns.len() {
+        return None;
+    }
+
+    let mut indices = Vec::with_capacity(fk.columns.len());
+
+    for name in &fk.columns {
+        let index = columns.iter().position(|column| &column.name == name)?;
+
+        if indices.contains(&index) {
+            return None;
+        }
+
+        indices.push(index);
+    }
+
+    indices.contains(&column_index).then_some(indices)
+}
+
+fn reference_tuple(cells: &[TableCell], indices: &[usize]) -> Option<Vec<String>> {
+    indices
+        .iter()
+        .map(|&index| {
+            let cell = cells.get(index)?;
+            (!cell.is_null).then(|| cell.value.clone())
+        })
+        .collect()
 }
 
 fn show_context_menu(anchor: &gtk::Label, popover: &gtk::PopoverMenu, x: f64, y: f64) {
@@ -239,7 +345,7 @@ pub(super) fn render_table(
         return;
     };
 
-    sync_columns(table_browser, &page.columns, sender);
+    sync_columns(table_browser, &page.columns, &page.foreign_keys, sender);
     let objects = (0..table_browser.table_rows.n_items())
         .filter_map(|index| table_browser.table_rows.item(index))
         .filter_map(|item| item.downcast::<glib::BoxedAnyObject>().ok())
@@ -386,6 +492,7 @@ fn selected_position(
 fn sync_columns(
     table_browser: &mut TableBrowser,
     columns: &[TableColumn],
+    foreign_keys: &[TableForeignKey],
     sender: &ComponentSender<TableBrowser>,
 ) {
     let column_keys = columns
@@ -406,12 +513,15 @@ fn sync_columns(
         })
         .collect::<Vec<_>>();
 
-    if table_browser.rendered_columns == column_keys {
+    if table_browser.rendered_columns == column_keys
+        && table_browser.rendered_foreign_keys == foreign_keys
+    {
         return;
     }
 
     clear_columns(&table_browser.table_view);
     table_browser.rendered_columns = column_keys;
+    table_browser.rendered_foreign_keys = foreign_keys.to_vec();
 
     let is_dark = table_browser.style_manager.is_dark();
     let can_edit = table_browser.page.as_ref().is_some_and(|page| {
@@ -423,6 +533,7 @@ fn sync_columns(
         .as_ref()
         .is_some_and(|page| page.object.kind == DatabaseObjectKind::Table);
     let context = CellFactoryContext {
+        references: Vec::new(),
         sender: sender.clone(),
         context_popover: table_browser.context_popover.clone(),
         copy_target: table_browser.copy_target.clone(),
@@ -438,6 +549,14 @@ fn sync_columns(
 
     for (index, column) in columns.iter().enumerate() {
         let can_edit = can_edit && column.is_editable();
+
+        let references = foreign_keys
+            .iter()
+            .filter_map(|fk| {
+                reference_columns(fk, columns, index).map(|indices| (fk.clone(), indices))
+            })
+            .collect();
+
         let factory = cell_factory(
             index,
             column.type_group,
@@ -445,7 +564,10 @@ fn sync_columns(
             can_edit,
             can_duplicate,
             can_delete,
-            context.clone(),
+            CellFactoryContext {
+                references,
+                ..context.clone()
+            },
         );
         let title = column.name.clone();
         let view_column = gtk::ColumnViewColumn::new(Some(&title), Some(factory));
@@ -462,8 +584,24 @@ fn sync_columns(
 
 #[cfg(test)]
 mod tests {
-    use super::{TableBrowserRow, changed_range, selected_position};
+    use super::{TableBrowserRow, changed_range, reference_tuple, selected_position};
     use crate::models::table_browser::TableCell;
+
+    #[test]
+    fn follows_the_displayed_tuple_in_constraint_order_but_not_partial_nulls() {
+        let cells = [
+            TableCell::new("NULL".into()),
+            TableCell::null(),
+            TableCell::new("42".into()),
+        ];
+
+        assert_eq!(
+            reference_tuple(&cells, &[2, 0]),
+            Some(vec!["42".into(), "NULL".into()])
+        );
+        assert_eq!(reference_tuple(&cells, &[0, 1]), None);
+        assert_eq!(reference_tuple(&cells, &[3]), None);
+    }
 
     fn rows(values: &[(&str, &str)]) -> Vec<TableBrowserRow> {
         values

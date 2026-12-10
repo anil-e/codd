@@ -1727,6 +1727,7 @@ msgid "Duplicate"
 msgstr ""
 
 #: src/ui/components/table_browser/insert_row.rs:392
+#: src/ui/components/table_browser/reference_dialog.rs:225
 msgid "NULL"
 msgstr ""
 
@@ -1803,6 +1804,38 @@ msgstr ""
 #, rust-format
 msgid ""
 "The view {name} could not be found. It may have been renamed or dropped."
+msgstr ""
+
+#: src/ui/components/table_browser/grid.rs:240
+msgid "Open referenced record"
+msgstr ""
+
+#: src/ui/components/table_browser/reference_dialog.rs:182
+msgid "Permission denied for the referenced record."
+msgstr ""
+
+#: src/ui/components/table_browser/reference_dialog.rs:185
+msgid "Could not load referenced data."
+msgstr ""
+
+#: src/ui/components/table_browser/reference_dialog.rs:203
+msgid "Referenced Record"
+msgstr ""
+
+#: src/ui/components/table_browser/reference_dialog.rs:205
+msgid "Loading record…"
+msgstr ""
+
+#: src/ui/components/table_browser/reference_dialog.rs:214
+msgid "No visible columns."
+msgstr ""
+
+#: src/ui/components/table_browser/reference_dialog.rs:223
+msgid "Empty text"
+msgstr ""
+
+#: src/ui/components/table_browser/reference_dialog.rs:241
+msgid "Record not found or not visible."
 msgstr ""
 
 #: src/ui/components/table_browser/refresh.rs:40

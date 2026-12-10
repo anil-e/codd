@@ -135,7 +135,7 @@ impl TableBrowser {
             pending: self.has_pending_edits() || self.commit_unknown,
             closing: self.close_session.is_some(),
             popover: self.context_popover.is_visible()
-                || self.refresh_dialog_open.get()
+                || self.refresh_holds != 0
                 || self
                     .edit_popover
                     .as_ref()

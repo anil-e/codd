@@ -1,10 +1,11 @@
-use sqlx::PgPool;
+use sqlx::PgExecutor;
 
 use crate::models::database_object::DatabaseObject;
 use crate::models::table_structure::{ForeignKeyAction, TableForeignKey};
 
 #[derive(Debug, sqlx::FromRow)]
 struct TableForeignKeyRow {
+    constraint_oid: i64,
     name: String,
     columns: Vec<String>,
     referenced_schema: String,
@@ -16,13 +17,15 @@ struct TableForeignKeyRow {
     is_initially_deferred: bool,
 }
 
-pub(super) async fn load_foreign_keys(
-    pool: &PgPool,
+pub(in crate::db) async fn load_foreign_keys<'e>(
+    executor: impl PgExecutor<'e>,
     object: &DatabaseObject,
+    include_temporal: bool,
 ) -> Result<Vec<TableForeignKey>, sqlx::Error> {
     sqlx::query_as::<_, TableForeignKeyRow>(
         r"
         SELECT
+            con.oid::bigint AS constraint_oid,
             con.conname AS name,
             local_columns.names AS columns,
             ref_ns.nspname AS referenced_schema,
@@ -51,16 +54,19 @@ pub(super) async fn load_foreign_keys(
           AND c.relname = $2
           AND c.relkind IN ('r', 'p')
           AND con.contype = 'f'
+          AND ($3 OR NOT COALESCE((pg_catalog.to_jsonb(con)->>'conperiod')::boolean, false))
         ORDER BY con.conname
         ",
     )
     .bind(&object.schema)
     .bind(&object.name)
-    .fetch_all(pool)
+    .bind(include_temporal)
+    .fetch_all(executor)
     .await
     .map(|rows| {
         rows.into_iter()
             .map(|row| TableForeignKey {
+                constraint_oid: row.constraint_oid,
                 name: row.name,
                 columns: row.columns,
                 referenced_schema: row.referenced_schema,

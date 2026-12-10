@@ -1,13 +1,16 @@
 use crate::db::query;
+use crate::db::structure::load_foreign_keys;
 use crate::models::csv_export::CsvExportOptions;
 use crate::models::database_object::{DatabaseObject, DatabaseObjectKind};
 use crate::models::table_browser::{TableCell, TableColumn, TableFilter, TablePage, TableSort};
+use crate::models::table_structure::TableForeignKey;
 use sqlx::postgres::{PgDatabaseError, PgErrorPosition};
 use sqlx::{Column, PgPool, Row, TypeInfo};
 
 mod columns;
 mod editing;
 mod page_sql;
+pub mod references;
 mod transaction;
 
 pub use columns::load_table_columns;
@@ -23,8 +26,24 @@ pub async fn load_table_page(
     sort: Option<&TableSort>,
 ) -> Result<TablePage, sqlx::Error> {
     let columns = load_table_columns(pool, object).await?;
-    let (mut rows, mut row_versions) =
-        load_page_rows(pool, object, &columns, offset, page_size, filters, sort).await?;
+
+    let foreign_keys = if object.kind == DatabaseObjectKind::Table {
+        load_foreign_keys(pool, object, false).await?
+    } else {
+        Vec::new()
+    };
+
+    let (mut rows, mut row_versions) = load_page_rows(
+        pool,
+        object,
+        &columns,
+        &foreign_keys,
+        (offset, page_size),
+        filters,
+        sort,
+    )
+    .await?;
+
     let has_next_page = rows.len() > page_size as usize;
 
     if has_next_page {
@@ -35,6 +54,7 @@ pub async fn load_table_page(
     Ok(TablePage {
         object: object.clone(),
         columns,
+        foreign_keys,
         rows,
         row_versions,
         offset,
@@ -74,6 +94,7 @@ pub async fn export_table_page(
     Ok(TablePage {
         object: object.clone(),
         columns,
+        foreign_keys: Vec::new(),
         rows,
         row_versions: Vec::new(),
         offset: 0,
@@ -86,19 +107,20 @@ async fn load_page_rows(
     pool: &PgPool,
     object: &DatabaseObject,
     columns: &[TableColumn],
-    offset: u32,
-    page_size: u32,
+    foreign_keys: &[TableForeignKey],
+    pagination: (u32, u32),
     filters: &[TableFilter],
     sort: Option<&TableSort>,
 ) -> Result<(Vec<Vec<TableCell>>, Vec<String>), sqlx::Error> {
     let mut has_versions = object.kind == DatabaseObjectKind::Table;
-    let query = page_sql::table_page_sql_with_filters(
+
+    let query = page_sql::page_query(
         object,
         columns,
-        offset,
-        page_size,
+        pagination,
         filters,
         sort,
+        foreign_keys,
         has_versions,
     )
     .map_err(|error| sqlx::Error::Protocol(error.to_string()))?;
@@ -122,8 +144,8 @@ async fn load_page_rows(
         {
             has_versions = false;
 
-            let fallback = page_sql::table_page_sql_with_filters(
-                object, columns, offset, page_size, filters, sort, false,
+            let fallback = page_sql::page_query(
+                object, columns, pagination, filters, sort, foreign_keys, false,
             )
             .map_err(|error| sqlx::Error::Protocol(error.to_string()))?;
 
@@ -582,7 +604,10 @@ mod tests {
             kind: DatabaseObjectKind::View,
         };
 
-        assert_eq!(order_by_clause(&object, &[column("name", false)], None), "");
+        assert_eq!(
+            order_by_clause(&object, &[column("name", false)], None, &[]),
+            ""
+        );
     }
 
     #[test]

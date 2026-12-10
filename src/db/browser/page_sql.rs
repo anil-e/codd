@@ -1,5 +1,6 @@
 use crate::models::database_object::{DatabaseObject, DatabaseObjectKind, quote_identifier};
 use crate::models::table_browser::{FilterOperator, TableColumn, TableFilter, TableSort};
+use crate::models::table_structure::TableForeignKey;
 
 pub(super) struct TableBrowserSql {
     pub(super) sql: String,
@@ -181,6 +182,7 @@ fn filter_value_expression(column: &TableColumn, operator: FilterOperator) -> (S
     (column_name, column.display_type.clone())
 }
 
+#[cfg(test)]
 pub(super) fn table_page_sql_with_filters(
     object: &DatabaseObject,
     columns: &[TableColumn],
@@ -190,8 +192,29 @@ pub(super) fn table_page_sql_with_filters(
     sort: Option<&TableSort>,
     include_version: bool,
 ) -> Result<TableBrowserSql, TableFilterError> {
+    page_query(
+        object,
+        columns,
+        (offset, page_size),
+        filters,
+        sort,
+        &[],
+        include_version,
+    )
+}
+
+pub(super) fn page_query(
+    object: &DatabaseObject,
+    columns: &[TableColumn],
+    (offset, page_size): (u32, u32),
+    filters: &[TableFilter],
+    sort: Option<&TableSort>,
+    foreign_keys: &[TableForeignKey],
+    include_version: bool,
+) -> Result<TableBrowserSql, TableFilterError> {
     let fetch_limit = page_size.saturating_add(1);
-    let select_columns = select_columns_clause(columns);
+    let select_columns = select_columns_clause(columns, foreign_keys);
+
     let projection = if include_version {
         format!("{ROW_VERSION_SQL}, {select_columns}")
     } else {
@@ -199,7 +222,7 @@ pub(super) fn table_page_sql_with_filters(
     };
 
     let where_clause = where_clause(columns, filters)?;
-    let order_by = order_by_clause(object, columns, sort);
+    let order_by = order_by_clause(object, columns, sort, foreign_keys);
 
     Ok(TableBrowserSql {
         sql: format!(
@@ -218,9 +241,9 @@ pub(super) fn table_export_sql_with_filters(
     filters: &[TableFilter],
     sort: Option<&TableSort>,
 ) -> Result<TableBrowserSql, TableFilterError> {
-    let select_columns = select_columns_clause(columns);
+    let select_columns = select_columns_clause(columns, &[]);
     let where_clause = where_clause(columns, filters)?;
-    let order_by = order_by_clause(object, columns, sort);
+    let order_by = order_by_clause(object, columns, sort, &[]);
 
     Ok(TableBrowserSql {
         sql: format!(
@@ -276,16 +299,41 @@ pub(super) fn primary_key_predicate(
         .join(" AND ")
 }
 
-fn select_columns_clause(columns: &[TableColumn]) -> String {
+fn select_columns_clause(columns: &[TableColumn], foreign_keys: &[TableForeignKey]) -> String {
     if columns.is_empty() {
         return "*".to_string();
     }
 
     columns
         .iter()
-        .map(select_column_expression)
+        .map(|column| {
+            if foreign_keys
+                .iter()
+                .any(|fk| fk.columns.contains(&column.name))
+            {
+                let name = quote_identifier(&column.name);
+
+                let value = match column.display_type.as_str() {
+                    "boolean" => return name,
+                    "date" => iso_date_output(&name),
+                    _ => postgres_output(&name),
+                };
+
+                return format!("{value} AS {name}");
+            }
+
+            select_column_expression(column)
+        })
         .collect::<Vec<_>>()
         .join(", ")
+}
+
+pub(super) fn postgres_output(name: &str) -> String {
+    format!("CASE WHEN {name} IS DISTINCT FROM NULL THEN pg_catalog.format('%s', {name}) END")
+}
+
+pub(super) fn iso_date_output(name: &str) -> String {
+    format!("(pg_catalog.to_jsonb({name}) OPERATOR(pg_catalog.#>>) '{{}}')")
 }
 
 fn select_column_expression(column: &TableColumn) -> String {
@@ -302,15 +350,24 @@ pub(super) fn order_by_clause(
     object: &DatabaseObject,
     columns: &[TableColumn],
     sort: Option<&TableSort>,
+    foreign_keys: &[TableForeignKey],
 ) -> String {
     let mut expressions = Vec::new();
+
+    let sort_name = |name: &String| {
+        if foreign_keys.iter().any(|fk| fk.columns.contains(name)) {
+            format!("{}.{}", object.qualified_name(), quote_identifier(name))
+        } else {
+            quote_identifier(name)
+        }
+    };
 
     if let Some(sort) = sort
         && columns.iter().any(|column| column.name == sort.column_name)
     {
         expressions.push(format!(
             "{} {}",
-            quote_identifier(&sort.column_name),
+            sort_name(&sort.column_name),
             sort.direction.sql()
         ));
     }
@@ -319,7 +376,7 @@ pub(super) fn order_by_clause(
         .iter()
         .filter(|column| column.is_primary_key)
         .filter(|column| sort.is_none_or(|sort| sort.column_name != column.name))
-        .map(|column| quote_identifier(&column.name))
+        .map(|column| sort_name(&column.name))
         .collect::<Vec<_>>();
 
     if !primary_key_columns.is_empty() {

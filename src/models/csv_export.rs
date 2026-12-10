@@ -163,6 +163,7 @@ mod tests {
                 kind: DatabaseObjectKind::Table,
             },
             columns: vec![column("id"), column("name")],
+            foreign_keys: Vec::new(),
             row_versions: Vec::new(),
             rows: vec![vec![
                 TableCell::new("1".to_string()),

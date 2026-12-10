@@ -1811,6 +1811,7 @@ msgid "Duplicate"
 msgstr "Duplizieren"
 
 #: src/ui/components/table_browser/insert_row.rs:392
+#: src/ui/components/table_browser/reference_dialog.rs:225
 msgid "NULL"
 msgstr "NULL"
 
@@ -1892,6 +1893,38 @@ msgid ""
 msgstr ""
 "Die View {name} konnte nicht gefunden werden. Sie wurde möglicherweise "
 "umbenannt oder gedroppt."
+
+#: src/ui/components/table_browser/grid.rs:240
+msgid "Open referenced record"
+msgstr "Referenzierten Datensatz öffnen"
+
+#: src/ui/components/table_browser/reference_dialog.rs:182
+msgid "Permission denied for the referenced record."
+msgstr "Zugriff auf den referenzierten Datensatz verweigert."
+
+#: src/ui/components/table_browser/reference_dialog.rs:185
+msgid "Could not load referenced data."
+msgstr "Die referenzierten Daten konnten nicht geladen werden."
+
+#: src/ui/components/table_browser/reference_dialog.rs:203
+msgid "Referenced Record"
+msgstr "Referenzierter Datensatz"
+
+#: src/ui/components/table_browser/reference_dialog.rs:205
+msgid "Loading record…"
+msgstr "Datensatz wird geladen…"
+
+#: src/ui/components/table_browser/reference_dialog.rs:214
+msgid "No visible columns."
+msgstr "Keine sichtbaren Spalten."
+
+#: src/ui/components/table_browser/reference_dialog.rs:223
+msgid "Empty text"
+msgstr "Leerer Text"
+
+#: src/ui/components/table_browser/reference_dialog.rs:241
+msgid "Record not found or not visible."
+msgstr "Datensatz nicht gefunden oder nicht sichtbar."
 
 #: src/ui/components/table_browser/refresh.rs:40
 msgid "Automatic refresh paused: tab hidden or window minimized"

@@ -11,7 +11,7 @@ use crate::models::table_structure::TableStructure;
 
 use columns::load_columns;
 use constraints::load_constraints;
-use foreign_keys::load_foreign_keys;
+pub(super) use foreign_keys::load_foreign_keys;
 use indexes::load_indexes;
 use triggers::load_triggers;
 
@@ -28,7 +28,7 @@ pub async fn load_table_structure(
     let columns = load_columns(pool, object).await?;
     let indexes = load_indexes(pool, object).await?;
     let constraints = load_constraints(pool, object).await?;
-    let foreign_keys = load_foreign_keys(pool, object).await?;
+    let foreign_keys = load_foreign_keys(pool, object, true).await?;
     let triggers = load_triggers(pool, object).await?;
 
     Ok(TableStructure {
