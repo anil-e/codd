@@ -1572,6 +1572,10 @@ msgstr "Zeile gelöscht."
 msgid "Deleting row failed"
 msgstr "Löschen der Zeile fehlgeschlagen"
 
+#: src/ui/components/table_browser/delete_row.rs
+msgid "No row was deleted. Reload the table and review the row before trying again."
+msgstr "Es wurde keine Zeile gelöscht. Lade die Tabelle neu und prüfe die Zeile vor einem erneuten Löschversuch."
+
 #: src/ui/components/table_browser.rs:1610
 msgid "Filter cannot be applied"
 msgstr "Filter kann nicht angewendet werden"

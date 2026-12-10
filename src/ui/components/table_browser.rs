@@ -201,6 +201,7 @@ pub enum TableBrowserMsg {
     DeleteRowConfirmed {
         page_generation: u64,
         row_index: usize,
+        version: String,
     },
     RowDeleted {
         id: u64,
@@ -1216,8 +1217,9 @@ impl Component for TableBrowser {
                 TableBrowserMsg::DeleteRowConfirmed {
                     page_generation,
                     row_index,
+                    version,
                 } => {
-                    self.delete_row(page_generation, row_index, &sender);
+                    self.delete_row(page_generation, row_index, version, &sender);
                 }
 
                 TableBrowserMsg::RowDeleted { id, result } => {
@@ -1559,7 +1561,10 @@ impl TableBrowser {
         !self.input_locked()
             && !self.has_pending_edits()
             && self.can_delete_rows()
-            && self.selected_row().is_some()
+            && self
+                .selected_row_index()
+                .and_then(|index| self.page.as_ref()?.row_versions.get(index))
+                .is_some_and(|version| !version.is_empty())
     }
 
     fn can_duplicate_selected_row(&self) -> bool {

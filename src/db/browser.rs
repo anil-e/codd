@@ -8,13 +8,15 @@ use sqlx::postgres::{PgDatabaseError, PgErrorPosition};
 use sqlx::{Column, PgPool, Row, TypeInfo};
 
 mod columns;
+#[cfg(test)]
+mod delete_tests;
 mod editing;
 mod page_sql;
 pub mod references;
 mod transaction;
 
 pub use columns::load_table_columns;
-pub use editing::{delete_table_row, insert_table_row};
+pub use editing::{TableRowDeleteError, delete_table_row, insert_table_row};
 pub use transaction::{TableEditError, apply_table_edits};
 
 pub async fn load_table_page(
@@ -701,7 +703,10 @@ mod tests {
 
         assert_eq!(
             delete_row_sql(&object, &columns).unwrap(),
-            "DELETE FROM \"public\".\"users\" WHERE \"id\" IS NOT DISTINCT FROM $1::text"
+            format!(
+                "DELETE FROM \"public\".\"users\" WHERE \"id\" IS NOT DISTINCT FROM $1::text AND ({}) = $2",
+                super::page_sql::ROW_VERSION_SQL
+            )
         );
     }
 
@@ -720,7 +725,10 @@ mod tests {
 
         assert_eq!(
             delete_row_sql(&object, &columns).unwrap(),
-            "DELETE FROM \"tenant data\".\"settings\" WHERE \"tenant id\" IS NOT DISTINCT FROM $1::text AND \"key\" IS NOT DISTINCT FROM $2::text"
+            format!(
+                "DELETE FROM \"tenant data\".\"settings\" WHERE \"tenant id\" IS NOT DISTINCT FROM $1::text AND \"key\" IS NOT DISTINCT FROM $2::text AND ({}) = $3",
+                super::page_sql::ROW_VERSION_SQL
+            )
         );
     }
 

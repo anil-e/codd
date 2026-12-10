@@ -3,7 +3,7 @@ use crate::models::table_browser::{TableCell, TableColumn, TableInsertValue};
 use crate::models::table_structure::TableForeignKey;
 use sqlx::PgPool;
 
-use super::page_sql::{primary_key_columns, primary_key_predicate};
+use super::page_sql::{ROW_VERSION_SQL, primary_key_columns, primary_key_predicate};
 use super::transaction::{foreign_keys_are_current, lock_write_table, written_foreign_keys};
 
 pub async fn insert_table_row(
@@ -60,7 +60,12 @@ pub async fn delete_table_row(
     object: &DatabaseObject,
     columns: &[TableColumn],
     row: &[TableCell],
+    version: &str,
 ) -> Result<(), TableRowDeleteError> {
+    if version.is_empty() {
+        return Err(TableRowDeleteError::InvalidRow);
+    }
+
     validate_delete_input(object, columns, row)?;
 
     let sql = delete_row_sql(object, columns)?;
@@ -73,15 +78,15 @@ pub async fn delete_table_row(
         query = query.bind(value);
     }
 
-    let result = query
-        .execute(pool)
-        .await
-        .map_err(TableRowDeleteError::Sqlx)?;
+    let mut transaction = pool.begin().await?;
+    let result = query.bind(version).execute(&mut *transaction).await?;
 
     if result.rows_affected() != 1 {
-        return Err(TableRowDeleteError::InvalidRow);
+        transaction.rollback().await?;
+        return Err(TableRowDeleteError::Conflict);
     }
 
+    transaction.commit().await?;
     Ok(())
 }
 
@@ -117,7 +122,14 @@ pub enum TableRowDeleteError {
     MissingPrimaryKey,
     UnsupportedPrimaryKeyType,
     InvalidRow,
+    Conflict,
     Sqlx(sqlx::Error),
+}
+
+impl From<sqlx::Error> for TableRowDeleteError {
+    fn from(error: sqlx::Error) -> Self {
+        Self::Sqlx(error)
+    }
 }
 
 impl std::fmt::Display for TableCellUpdateError {
@@ -177,6 +189,7 @@ impl std::fmt::Display for TableRowDeleteError {
                 )
             }
             Self::InvalidRow => write!(formatter, "The selected row is no longer available."),
+            Self::Conflict => write!(formatter, "No matching row version was deleted."),
             Self::Sqlx(error) => write!(formatter, "{error}"),
         }
     }
@@ -240,9 +253,10 @@ pub(super) fn delete_row_sql(
     }
 
     let where_clause = primary_key_predicate(&primary_key_columns, 1);
+    let version_parameter = primary_key_columns.len() + 1;
 
     Ok(format!(
-        "DELETE FROM {} WHERE {where_clause}",
+        "DELETE FROM {} WHERE {where_clause} AND ({ROW_VERSION_SQL}) = ${version_parameter}",
         object.qualified_name()
     ))
 }

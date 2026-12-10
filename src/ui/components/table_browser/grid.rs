@@ -40,6 +40,7 @@ pub(super) struct TableBrowserRow {
     pub(super) index: usize,
     pub(super) cells: Vec<TableCell>,
     pending_columns: Vec<usize>,
+    has_version: bool,
 }
 
 #[derive(Clone)]
@@ -141,9 +142,12 @@ fn cell_factory(
                     context
                         .duplicate_action
                         .set_enabled(!context.busy.get() && !context.dirty.get() && can_duplicate);
-                    context
-                        .delete_action
-                        .set_enabled(!context.busy.get() && !context.dirty.get() && can_delete);
+                    context.delete_action.set_enabled(
+                        !context.busy.get()
+                            && !context.dirty.get()
+                            && can_delete
+                            && row.has_version,
+                    );
                     show_context_menu(&label, &context.context_popover, x, y);
                 }
             });
@@ -342,6 +346,10 @@ pub(super) fn render_table(
         pending_columns.sort_unstable();
         desired.push(TableBrowserRow {
             index,
+            has_version: page
+                .row_versions
+                .get(index)
+                .is_some_and(|version| !version.is_empty()),
             cells,
             pending_columns,
         });
@@ -578,6 +586,7 @@ mod tests {
             .enumerate()
             .map(|(index, (key, value))| TableBrowserRow {
                 index,
+                has_version: true,
                 cells: vec![
                     TableCell::new((*key).into()),
                     TableCell::new((*value).into()),

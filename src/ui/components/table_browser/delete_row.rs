@@ -16,9 +16,19 @@ impl TableBrowser {
             return;
         }
 
-        let Some((row_index, _)) = self.selected_row() else {
+        let Some(row_index) = self.selected_row_index() else {
             return;
         };
+
+        let Some(version) = self
+            .page
+            .as_ref()
+            .and_then(|page| page.row_versions.get(row_index))
+            .cloned()
+        else {
+            return;
+        };
+
         let page_generation = self.page_generation;
 
         let dialog = adw::AlertDialog::builder()
@@ -51,6 +61,7 @@ impl TableBrowser {
                         .send(TableBrowserMsg::DeleteRowConfirmed {
                             page_generation,
                             row_index,
+                            version,
                         });
                 }
             },
@@ -61,6 +72,7 @@ impl TableBrowser {
         &mut self,
         page_generation: u64,
         row_index: usize,
+        version: String,
         sender: &ComponentSender<Self>,
     ) {
         if self.page_generation != page_generation {
@@ -70,37 +82,36 @@ impl TableBrowser {
         let Some(pool) = self.pool.clone() else {
             return;
         };
-        let Some(page) = self.page.clone() else {
+        let Some(page) = &self.page else {
             return;
         };
-        if page.object.kind != DatabaseObjectKind::Table {
+        if page.object.kind != DatabaseObjectKind::Table
+            || page.row_versions.get(row_index) != Some(&version)
+        {
             return;
         }
         let Some(row) = page.rows.get(row_index).cloned() else {
             return;
         };
 
+        let object = page.object.clone();
+        let columns = page.columns.clone();
+        let previous_page = page.rows.len() == 1;
+
         self.close_context_menu();
         self.is_loading = true;
         self.context_busy.set(true);
         let id = self.allocate_request_id();
         self.active_delete_request_id = Some(id);
-        let previous_page = page.rows.len() == 1;
 
         sender.oneshot_command(async move {
-            if let Err(error) =
-                db::browser::delete_table_row(&pool, &page.object, &page.columns, &row).await
-            {
-                return TableBrowserCommandOutput::RowDeleted {
-                    id,
-                    result: DeleteRowResult::DeleteFailed(error.to_string()),
-                };
-            }
+            let result = match db::browser::delete_table_row(&pool, &object, &columns, &row, &version).await {
+                Ok(()) => DeleteRowResult::Deleted { previous_page },
+                Err(db::browser::TableRowDeleteError::Conflict) => DeleteRowResult::DeleteFailed(gettext("No row was deleted. Reload the table and review the row before trying again.")),
+                Err(error) => DeleteRowResult::DeleteFailed(error.to_string()),
+            };
 
-            TableBrowserCommandOutput::RowDeleted {
-                id,
-                result: DeleteRowResult::Deleted { previous_page },
-            }
+            TableBrowserCommandOutput::RowDeleted { id, result }
         });
     }
 }

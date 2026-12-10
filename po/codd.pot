@@ -1508,6 +1508,10 @@ msgstr ""
 msgid "Deleting row failed"
 msgstr ""
 
+#: src/ui/components/table_browser/delete_row.rs
+msgid "No row was deleted. Reload the table and review the row before trying again."
+msgstr ""
+
 #: src/ui/components/table_browser.rs:1610
 msgid "Filter cannot be applied"
 msgstr ""
