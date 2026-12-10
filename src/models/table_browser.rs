@@ -1,3 +1,5 @@
+pub(crate) mod reference_mapping;
+
 use crate::models::database_object::DatabaseObject;
 use crate::models::table_structure::TableForeignKey;
 
@@ -271,7 +273,86 @@ impl FilterOperator {
 
 #[cfg(test)]
 mod tests {
+    use super::reference_mapping::reference_values;
     use super::{ColumnTypeGroup, TableColumn};
+    use crate::models::table_structure::{ForeignKeyAction, TableForeignKey};
+
+    fn foreign_key() -> TableForeignKey {
+        TableForeignKey {
+            constraint_oid: 5,
+            name: "category_fk".into(),
+            columns: vec!["category".into(), "enabled".into()],
+            referenced_schema: "public".into(),
+            referenced_table: "categories".into(),
+            referenced_columns: vec!["name".into(), "active".into()],
+            on_update: ForeignKeyAction::NoAction,
+            on_delete: ForeignKeyAction::NoAction,
+            is_deferrable: false,
+            is_initially_deferred: false,
+        }
+    }
+
+    #[test]
+    fn picked_values_follow_constraint_order_without_coercing_enum_labels() {
+        let mut enabled = column("bool");
+        enabled.name = "enabled".into();
+        let mut category = column("category");
+        category.name = "category".into();
+        category.enum_values = vec!["NULL".into(), "".into()];
+        let columns = [enabled, category];
+
+        let changes = |values| {
+            reference_values(
+                &foreign_key(),
+                &columns,
+                0,
+                TableColumn::is_editable,
+                values,
+            )
+        };
+
+        assert_eq!(
+            changes(vec!["NULL".into(), "t".into()]),
+            Some(vec![(1, "NULL".into()), (0, "true".into())])
+        );
+
+        assert_eq!(
+            changes(vec!["".into(), "f".into()]),
+            Some(vec![(1, "".into()), (0, "false".into())])
+        );
+
+        assert_eq!(changes(vec!["NULL".into()]), None);
+        assert_eq!(changes(vec!["NULL".into(), "unknown".into()]), None);
+        assert_eq!(changes(vec!["unknown".into(), "t".into()]), None);
+    }
+
+    #[test]
+    fn composite_picker_requires_every_column_to_be_writable_for_its_workflow() {
+        let mut category = column("text");
+        category.name = "category".into();
+        let mut enabled = column("bool");
+        enabled.name = "enabled".into();
+        enabled.is_primary_key = true;
+        let mut columns = [category, enabled, column("text")];
+
+        let pick = |columns: &[TableColumn], index, writable| {
+            reference_values(
+                &foreign_key(),
+                columns,
+                index,
+                writable,
+                vec!["A".into(), "true".into()],
+            )
+        };
+
+        assert!(pick(&columns, 0, TableColumn::is_insertable).is_some());
+        assert!(pick(&columns, 0, TableColumn::is_editable).is_none());
+        assert!(pick(&columns, 2, TableColumn::is_insertable).is_none());
+        assert!(pick(&columns[..1], 0, TableColumn::is_insertable).is_none());
+
+        columns[1].is_generated = true;
+        assert!(pick(&columns, 0, TableColumn::is_insertable).is_none());
+    }
 
     #[test]
     fn generated_identity_and_primary_key_columns_are_read_only() {

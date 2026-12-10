@@ -9,6 +9,7 @@ use relm4::gtk::{gio, glib};
 use relm4::prelude::*;
 
 use crate::models::database_object::DatabaseObjectKind;
+use crate::models::table_browser::reference_mapping::reference_columns;
 use crate::models::table_browser::{ColumnTypeGroup, TableCell, TableColumn};
 use crate::models::table_structure::TableForeignKey;
 use crate::ui::components::cell_dialog::show_cell_value_dialog;
@@ -521,8 +522,7 @@ fn sync_columns(
         let references = foreign_keys
             .iter()
             .filter_map(|fk| {
-                super::cell_editor::reference_columns(fk, columns, index, |_| true)
-                    .map(|indices| (fk.clone(), indices))
+                reference_columns(fk, columns, index, |_| true).map(|indices| (fk.clone(), indices))
             })
             .collect();
 

@@ -6,13 +6,14 @@ use relm4::prelude::*;
 use std::ops::ControlFlow;
 use std::rc::Rc;
 
-use super::cell_editor::{reference_control, reference_values};
+use super::cell_editor::reference_control;
 use super::{
     TableBrowser, TableBrowserCommandOutput, TableBrowserMsg, TableBrowserOutput,
     TableBrowserWidgets,
 };
 use crate::db;
 use crate::models::database_object::{DatabaseObject, DatabaseObjectKind};
+use crate::models::table_browser::reference_mapping::reference_values;
 use crate::models::table_browser::{
     ColumnTypeGroup, TableCell, TableColumn, TableInsertValue, TablePage,
 };
