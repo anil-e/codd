@@ -38,15 +38,19 @@
       <caption>Run SQL queries with syntax highlighting and result previews</caption>
     </screenshot>
     <screenshot>
-      <image>https://raw.githubusercontent.com/anil-e/codd/v0.16.0/images/flathub/screenshot-table-browser.png</image>
+      <image>https://raw.githubusercontent.com/anil-e/codd/v0.18.0/images/flathub/screenshot-table-browser.png</image>
       <caption>Browse PostgreSQL table data with pagination and filters</caption>
     </screenshot>
     <screenshot>
-      <image>https://raw.githubusercontent.com/anil-e/codd/v0.16.0/images/flathub/screenshot-transactional-editing.png</image>
+      <image>https://raw.githubusercontent.com/anil-e/codd/v0.18.0/images/flathub/screenshot-foreign-key-picker.png</image>
+      <caption>Search for and select a referenced record when editing a foreign key</caption>
+    </screenshot>
+    <screenshot>
+      <image>https://raw.githubusercontent.com/anil-e/codd/v0.18.0/images/flathub/screenshot-transactional-editing.png</image>
       <caption>Edit multiple cells and rows, then commit all changes in one transaction</caption>
     </screenshot>
     <screenshot>
-      <image>https://raw.githubusercontent.com/anil-e/codd/v0.16.0/images/flathub/screenshot-insert-row.png</image>
+      <image>https://raw.githubusercontent.com/anil-e/codd/v0.18.0/images/flathub/screenshot-insert-row.png</image>
       <caption>Insert new table rows with defaults, NULL values and PostgreSQL type validation</caption>
     </screenshot>
     <screenshot>
@@ -77,6 +81,18 @@
   </supports>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="0.18.0" date="2026-12-10">
+      <description translate="no">
+        <p>This release adds foreign key navigation and a record picker to the table browser.</p>
+
+        <ul>
+          <li>Follow a foreign key to inspect the referenced record without leaving the current table.</li>
+          <li>Search for and select a referenced record when editing a cell, inserting a row, or duplicating a row.</li>
+          <li>Deleting a row now checks that it has not changed since it was loaded.</li>
+          <li>Translations and table browser screenshots were updated.</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.17.0" date="2026-12-03">
       <description translate="no">
         <p>This release adds SQL formatting and a support dialog.</p>
