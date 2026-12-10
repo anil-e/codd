@@ -4,18 +4,24 @@ use libadwaita::prelude::*;
 use relm4::gtk;
 use relm4::prelude::*;
 use std::ops::ControlFlow;
+use std::rc::Rc;
 
+use super::cell_editor::{reference_control, reference_values};
 use super::{
     TableBrowser, TableBrowserCommandOutput, TableBrowserMsg, TableBrowserOutput,
     TableBrowserWidgets,
 };
 use crate::db;
 use crate::models::database_object::{DatabaseObject, DatabaseObjectKind};
-use crate::models::table_browser::{ColumnTypeGroup, TableCell, TableColumn, TableInsertValue};
+use crate::models::table_browser::{
+    ColumnTypeGroup, TableCell, TableColumn, TableInsertValue, TablePage,
+};
+use crate::models::table_structure::TableForeignKey;
 
 const COLUMN_LABEL_WIDTH: i32 = 210;
 const VALUE_ENTRY_MIN_WIDTH: i32 = 320;
 const MODE_DROPDOWN_WIDTH: i32 = 120;
+const ENTRY_MAX_TEXT_BYTES: usize = u16::MAX as usize - 1;
 
 #[derive(Debug)]
 pub enum InsertRowAction {
@@ -32,9 +38,11 @@ pub enum InsertRowKind {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct InsertRowRequest {
+    generation: u64,
     kind: InsertRowKind,
     object: DatabaseObject,
     columns: Vec<TableColumn>,
+    foreign_keys: Vec<TableForeignKey>,
     values: Vec<TableInsertValue>,
 }
 
@@ -50,6 +58,7 @@ pub enum InsertRowResult {
 #[derive(Clone)]
 struct InsertColumnInput {
     column_index: usize,
+    grid: gtk::Grid,
     value: InsertValueInput,
     mode: gtk::DropDown,
     modes: Vec<InsertMode>,
@@ -147,11 +156,11 @@ impl TableBrowser {
         }
 
         show_insert_row_dialog(
+            self,
             root.root().and_downcast::<gtk::Window>().as_ref(),
-            &page.columns,
+            page,
             None,
             None,
-            &page.object,
             InsertRowKind::Insert,
             sender,
         );
@@ -181,11 +190,11 @@ impl TableBrowser {
         };
 
         show_insert_row_dialog(
+            self,
             root.root().and_downcast::<gtk::Window>().as_ref(),
-            &page.columns,
+            page,
             Some(&values),
             None,
-            &page.object,
             InsertRowKind::Duplicate,
             sender,
         );
@@ -198,7 +207,11 @@ impl TableBrowser {
         error: &str,
         sender: &ComponentSender<Self>,
     ) {
-        if !self.insert_request_is_current(&request) {
+        let Some(page) = self
+            .page
+            .as_ref()
+            .filter(|_| self.insert_request_is_current(&request))
+        else {
             let heading = match request.kind {
                 InsertRowKind::Insert => gettext("Inserting row failed"),
                 InsertRowKind::Duplicate => gettext("Duplicating row failed"),
@@ -211,21 +224,27 @@ impl TableBrowser {
             );
 
             return;
-        }
+        };
 
         show_insert_row_dialog(
+            self,
             root.root().and_downcast::<gtk::Window>().as_ref(),
-            &request.columns,
+            page,
             Some(&request.values),
             Some(error),
-            &request.object,
             request.kind,
             sender,
         );
     }
 
     fn insert_request_is_current(&self, request: &InsertRowRequest) -> bool {
-        insert_request_matches(self.object.as_ref(), &self.available_columns, request)
+        self.page.is_some()
+            && insert_request_matches(
+                self.page_generation,
+                self.object.as_ref(),
+                &self.available_columns,
+                request,
+            )
     }
 
     fn insert_row(&mut self, request: InsertRowRequest, sender: &ComponentSender<Self>) {
@@ -245,6 +264,7 @@ impl TableBrowser {
                 &pool,
                 &request.object,
                 &request.columns,
+                &request.foreign_keys,
                 &request.values,
             )
             .await
@@ -267,14 +287,17 @@ impl TableBrowser {
 }
 
 fn show_insert_row_dialog(
+    browser: &TableBrowser,
     parent: Option<&gtk::Window>,
-    columns: &[TableColumn],
+    page: &TablePage,
     initial_values: Option<&[TableInsertValue]>,
     error: Option<&str>,
-    object: &DatabaseObject,
     kind: InsertRowKind,
     sender: &ComponentSender<TableBrowser>,
 ) {
+    let columns = &page.columns;
+    let object = &page.object;
+    let generation = browser.page_generation;
     let list = gtk::ListBox::new();
     list.add_css_class("boxed-list");
     list.add_css_class("insert-row-list");
@@ -365,27 +388,103 @@ fn show_insert_row_dialog(
     dialog.set_default_response(Some("insert"));
     dialog.set_response_appearance("insert", adw::ResponseAppearance::Suggested);
 
-    let inputs = std::rc::Rc::new(inputs);
-    let columns = std::rc::Rc::new(columns.to_vec());
+    let inputs = Rc::new(inputs);
+    let columns = Rc::new(columns.to_vec());
     let object = object.clone();
+    let foreign_keys = page.foreign_keys.clone();
 
     sync_insert_response(&dialog, &columns, &inputs);
-    for input in inputs.iter() {
-        input.value.connect_changed({
-            let dialog = dialog.clone();
-            let columns = columns.clone();
-            let inputs = inputs.clone();
+    for (i, input) in inputs.iter().enumerate() {
+        let column_index = input.column_index;
 
-            move || sync_insert_response(&dialog, &columns, &inputs)
+        if let Some(pool) = &browser.pool {
+            let inputs = Rc::downgrade(&inputs);
+            let columns = columns.clone();
+
+            if let Some(button) = reference_control(
+                pool,
+                page,
+                column_index,
+                TableColumn::is_insertable,
+                move |origin, fk, values| {
+                    let Some(inputs) = inputs.upgrade() else {
+                        return;
+                    };
+
+                    let Some(changes) = reference_values(
+                        fk,
+                        &columns,
+                        column_index,
+                        TableColumn::is_insertable,
+                        values,
+                    ) else {
+                        return;
+                    };
+
+                    let updates: Option<Vec<_>> = changes
+                        .into_iter()
+                        .map(|(index, value)| {
+                            let input = inputs.iter().find(|input| input.column_index == index)?;
+
+                            Some((input, value))
+                        })
+                        .collect();
+
+                    let Some(updates) = updates else {
+                        return;
+                    };
+
+                    if let Some((input, _)) = updates
+                        .iter()
+                        .find(|(input, value)| !input.value.accepts_reference(value))
+                    {
+                        let message = gettext("The selected value does not fit the field for {column}. No fields were changed.")
+                            .replace("{column}", &columns[input.column_index].name);
+
+                        let warning = adw::AlertDialog::builder()
+                            .heading(gettext("Cannot use this record"))
+                            .body(message)
+                            .body_use_markup(false)
+                            .close_response("close")
+                            .build();
+
+                        warning.add_response("close", &gettext("Close"));
+                        warning.present(Some(origin));
+                        return;
+                    }
+
+                    for (input, value) in updates {
+                        input.set_value(&value);
+                    }
+                },
+            ) {
+                input.grid.attach(&button, 3, 0, 1, 1);
+            }
+        }
+
+        input.value.connect_changed({
+            let dialog = dialog.downgrade();
+            let columns = columns.clone();
+            let inputs = Rc::downgrade(&inputs);
+
+            move || {
+                if let (Some(dialog), Some(inputs)) = (dialog.upgrade(), inputs.upgrade()) {
+                    sync_insert_response(&dialog, &columns, &inputs);
+                }
+            }
         });
 
         input.mode.connect_selected_notify({
-            let dialog = dialog.clone();
+            let dialog = dialog.downgrade();
             let columns = columns.clone();
-            let inputs = inputs.clone();
-            let input = input.clone();
+            let inputs = Rc::downgrade(&inputs);
 
             move |_| {
+                let (Some(dialog), Some(inputs)) = (dialog.upgrade(), inputs.upgrade()) else {
+                    return;
+                };
+
+                let input = &inputs[i];
                 input.value.set_sensitive(input.mode() == InsertMode::Value);
                 sync_insert_response(&dialog, &columns, &inputs);
             }
@@ -407,9 +506,11 @@ fn show_insert_row_dialog(
         let values = insert_values(&columns, &inputs);
 
         let request = InsertRowRequest {
+            generation,
             kind,
             object,
             columns: columns.as_ref().clone(),
+            foreign_keys,
             values,
         };
 
@@ -446,6 +547,7 @@ fn insertable_column_row(
 
     let input = InsertColumnInput {
         column_index: index,
+        grid,
         value,
         mode,
         modes,
@@ -537,6 +639,19 @@ fn readonly_mode_dropdown() -> (gtk::DropDown, Vec<InsertMode>) {
 }
 
 impl InsertColumnInput {
+    fn set_value(&self, value: &str) {
+        match &self.value {
+            InsertValueInput::Text(entry) => entry.set_text(value),
+            InsertValueInput::Choice { dropdown, values } => {
+                if let Some(index) = values.iter().position(|choice| choice == value) {
+                    dropdown.set_selected(index as u32);
+                }
+            }
+        }
+
+        self.mode.set_selected(0);
+    }
+
     fn mode(&self) -> InsertMode {
         self.modes
             .get(self.mode.selected() as usize)
@@ -546,6 +661,13 @@ impl InsertColumnInput {
 }
 
 impl InsertValueInput {
+    fn accepts_reference(&self, value: &str) -> bool {
+        match self {
+            Self::Text(entry) => fits_entry(value, entry.max_length()),
+            Self::Choice { values, .. } => values.iter().any(|choice| choice == value),
+        }
+    }
+
     fn text(column: &TableColumn, initial_value: Option<&TableInsertValue>) -> Self {
         let entry = gtk::Entry::builder()
             .width_request(VALUE_ENTRY_MIN_WIDTH)
@@ -611,8 +733,14 @@ impl InsertValueInput {
     }
 }
 
+fn fits_entry(value: &str, max_chars: i32) -> bool {
+    value.len() <= ENTRY_MAX_TEXT_BYTES
+        && !value.as_bytes().contains(&0)
+        && (max_chars == 0 || value.chars().count() <= max_chars as usize)
+}
+
 fn value_input(column: &TableColumn, initial_value: Option<&TableInsertValue>) -> InsertValueInput {
-    if column.type_group == ColumnTypeGroup::Boolean {
+    if column.type_group == ColumnTypeGroup::Boolean && !column.is_array {
         return InsertValueInput::boolean(initial_value);
     }
 
@@ -639,11 +767,14 @@ fn boolean_selection(value: Option<&TableInsertValue>) -> u32 {
 }
 
 fn insert_request_matches(
+    generation: u64,
     object: Option<&DatabaseObject>,
     columns: &[TableColumn],
     request: &InsertRowRequest,
 ) -> bool {
-    object == Some(&request.object) && columns == request.columns
+    generation == request.generation
+        && object == Some(&request.object)
+        && columns == request.columns
 }
 
 fn row_grid() -> gtk::Grid {
@@ -822,10 +953,29 @@ fn duplicate_value_is_round_trip_safe(column: &TableColumn) -> bool {
 mod tests {
     use super::{
         InsertMode, InsertRowKind, InsertRowRequest, boolean_selection, can_duplicate_row,
-        duplicate_values, insert_mode_for_value, insert_request_matches, insert_value_text,
+        duplicate_values, fits_entry, insert_mode_for_value, insert_request_matches,
+        insert_value_text,
     };
     use crate::models::database_object::{DatabaseObject, DatabaseObjectKind};
     use crate::models::table_browser::{ColumnTypeGroup, TableCell, TableColumn, TableInsertValue};
+
+    #[test]
+    fn picked_text_leaves_room_for_the_buffer_terminator() {
+        assert!(fits_entry(&"x".repeat(65_534), 0));
+        assert!(!fits_entry(&"x".repeat(65_535), 0));
+
+        let text = "\u{e9}".repeat(32_767);
+        assert!(fits_entry(&text, 0));
+        assert!(!fits_entry(&(text + "x"), 0));
+    }
+
+    #[test]
+    fn picked_text_respects_the_actual_entry_character_limit() {
+        assert!(fits_entry("\u{e9}", 1));
+        assert!(!fits_entry("\u{e9}x", 1));
+        assert!(fits_entry("", 1));
+        assert!(!fits_entry("a\0b", 0));
+    }
 
     #[test]
     fn restores_insert_modes_from_saved_values() {
@@ -889,18 +1039,27 @@ mod tests {
             ordinal_position: 1,
         };
         let request = InsertRowRequest {
+            generation: 1,
             kind: InsertRowKind::Insert,
             object: object.clone(),
             columns: vec![column.clone()],
+            foreign_keys: Vec::new(),
             values: vec![TableInsertValue::Value("Ada".to_string())],
         };
 
         assert!(insert_request_matches(
+            1,
             Some(&object),
             std::slice::from_ref(&column),
             &request
         ));
-        assert!(!insert_request_matches(Some(&object), &[], &request));
+        assert!(!insert_request_matches(1, Some(&object), &[], &request));
+        assert!(!insert_request_matches(
+            2,
+            Some(&object),
+            std::slice::from_ref(&column),
+            &request
+        ));
     }
 
     #[test]

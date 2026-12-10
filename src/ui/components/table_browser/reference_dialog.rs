@@ -1,3 +1,5 @@
+mod picker_pane;
+
 use std::cell::Cell;
 
 use futures_util::future::{AbortHandle, Abortable};
@@ -192,6 +194,51 @@ impl Drop for Load {
     fn drop(&mut self) {
         self.cancel();
     }
+}
+
+pub(super) fn pick(
+    parent: &gtk::Widget,
+    pool: PgPool,
+    fk: TableForeignKey,
+    on_select: impl FnOnce(Vec<String>) + 'static,
+) {
+    let (dialog, content) = dialog_content(&gettext("Choose a Record"), &fk);
+    let selection = Cell::new(Some(on_select));
+
+    let (pane, entry) = picker_pane::picker_content(
+        pool,
+        vec![fk],
+        glib::clone!(
+            #[weak]
+            dialog,
+            move |_, keys| {
+                if let Some(select) = selection.take() {
+                    dialog.close();
+                    select(keys);
+                }
+            }
+        ),
+    );
+
+    content.append(&pane);
+    dialog.set_focus(Some(&entry));
+
+    entry.connect_stop_search(glib::clone!(
+        #[weak]
+        dialog,
+        move |_| {
+            dialog.close();
+        }
+    ));
+
+    dialog.set_can_close(false);
+
+    dialog.connect_close_attempt(move |dialog| {
+        pane.set_visible(false);
+        dialog.force_close();
+    });
+
+    dialog.present(Some(parent));
 }
 
 pub(super) fn show_record(

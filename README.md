@@ -23,6 +23,7 @@ The app started as a personal-use SQL editor: lightweight, native, focused, and 
 - Stage edits across table cells and rows, then commit them together in one transaction or discard them
 - Automatically refresh table and view contents at a configurable interval
 - Insert, duplicate, and delete table rows from the table browser
+- Choose referenced records for foreign keys when inserting or duplicating rows
 - Export results as CSV
 - Generate common table scripts from the object sidebar
 - Rename, truncate, and delete tables or views from the object sidebar

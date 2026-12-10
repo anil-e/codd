@@ -8,3 +8,4 @@ build-dir
 scripts/flatpak-cargo-generator.py
 .direnv/
 install/
+/.local/

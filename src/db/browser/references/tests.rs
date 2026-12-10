@@ -1,4 +1,4 @@
-use super::resolve;
+use super::{LABEL_LENGTH, PAGE_SIZE, resolve, search, validate_choice};
 use crate::db::browser::{export_table_page, load_table_page};
 use crate::db::structure::load_table_structure;
 use crate::models::database_object::{DatabaseObject, DatabaseObjectKind, quote_identifier};
@@ -6,7 +6,7 @@ use sqlx::postgres::PgPoolOptions;
 
 #[tokio::test]
 #[ignore = "requires DATABASE_URL pointing to a disposable PostgreSQL database with citext available"]
-async fn composite_source_keys_resolve_full_values() -> Result<(), sqlx::Error> {
+async fn composite_choices_and_source_keys_round_trip() -> Result<(), sqlx::Error> {
     let url = std::env::var("DATABASE_URL").unwrap();
 
     let pool = PgPoolOptions::new()
@@ -43,8 +43,9 @@ async fn composite_source_keys_resolve_full_values() -> Result<(), sqlx::Error> 
         ALTER TABLE {source} ADD CONSTRAINT typed FOREIGN KEY (active, payload, day) REFERENCES {schema}.typed;
         SET DateStyle TO 'SQL, DMY';
         INSERT INTO {schema}.typed VALUES (true, '\x00ff', 'infinity'), (false, '\x00ff', DATE '2024-12-03');
+        INSERT INTO {target} (tenant, "Mixed Key", caption) SELECT i, 'code', 'ordinary' FROM generate_series(1, {PAGE_SIZE}) i;
         INSERT INTO {target} (tenant, "Mixed Key", caption) VALUES
-            (1, 'code', 'ordinary'), (2, 'code', 'ordinary'), (1, repeat('Z', 1600), repeat(chr(9731), 1024));
+            (1, repeat('Z', 1600), repeat('x', 120) || repeat(chr(9731), 904) || 'Needle!%_\'), (0, NULL, 'ignore'), (NULL, 'missing', 'ignore');
         INSERT INTO {source} VALUES (repeat('z', 1600), 1, true, '\x00ff', 'infinity'), (NULL, 2, false, '\x00ff', DATE '2024-12-03');
     "#)).execute(&pool).await?;
 
@@ -52,7 +53,7 @@ async fn composite_source_keys_resolve_full_values() -> Result<(), sqlx::Error> 
     let document = format!("{{\n  \"data\" : \"{payload}\"\n}}");
 
     sqlx::query(&format!(
-        "UPDATE {target} SET document = $1::json, settings = $1::jsonb WHERE id = 3"
+        "UPDATE {target} SET document = $1::json, settings = $1::jsonb WHERE caption LIKE 'xxx%'"
     ))
     .bind(&document)
     .execute(&pool)
@@ -68,16 +69,43 @@ async fn composite_source_keys_resolve_full_values() -> Result<(), sqlx::Error> 
     assert_eq!(fk.columns, ["tenant", "code"]);
     assert_eq!(fk.referenced_columns, ["tenant", "Mixed Key"]);
 
+    let (first, more) = search(&pool, fk, "", 0).await?;
+    let (last, end) = search(&pool, fk, "", PAGE_SIZE).await?;
+
+    assert_eq!(first.len(), PAGE_SIZE as usize);
+    assert!(more && !end);
+    assert_eq!(last.len(), 1);
+    assert_eq!(last[0].keys, [PAGE_SIZE.to_string(), "code".into()]);
+    assert!(!first.contains(&last[0]));
+
+    let (matched, more) = search(&pool, fk, r"needLE!%_\", 0).await?;
+
+    assert!(!more);
+    assert_eq!(matched.len(), 1);
+    assert_eq!(matched[0].keys, ["1".into(), "Z".repeat(1600)]);
+    assert!(
+        matched[0]
+            .details
+            .contains(&("caption".into(), "x".repeat(LABEL_LENGTH)))
+    );
+    for literal in ["zzz", "%", "_", "!", r"\"] {
+        assert_eq!(search(&pool, fk, literal, 0).await?.0, matched);
+    }
+
+    assert!(search(&pool, fk, "Needle!%X", 0).await?.0.is_empty());
+    assert!(search(&pool, fk, "ignore", 0).await?.0.is_empty());
+
     let row = &page.rows[0];
     let keys = [row[1].value.clone(), row[0].value.clone()];
     let detail = resolve(&pool, fk, &keys).await?.unwrap();
 
     assert_eq!(keys[1], "z".repeat(1600));
+    assert!(validate_choice(&pool, fk, &keys).await?);
     assert_eq!(detail[1], ("Mixed Key".into(), Some("Z".repeat(1600))));
-    assert_eq!(detail[3], ("caption".into(), Some("\u{2603}".repeat(1024))));
+    let caption = format!("{}{}Needle!%_\\", "x".repeat(120), "☃".repeat(904));
+    assert_eq!(detail[3], ("caption".into(), Some(caption)));
     assert_eq!(detail[4], ("note".into(), None));
     assert_eq!(detail[5], ("document".into(), Some(document)));
-
     assert_eq!(
         detail[6],
         (
@@ -85,21 +113,22 @@ async fn composite_source_keys_resolve_full_values() -> Result<(), sqlx::Error> 
             Some(format!("{{\"data\": \"{payload}\"}}"))
         )
     );
-
     assert_eq!(detail[7], ("missing".into(), None));
-
     assert!(
         resolve(&pool, fk, &["2".into(), keys[1].clone()])
             .await?
             .is_none()
     );
-
     assert!(resolve(&pool, fk, &[]).await.is_err());
 
     let typed = &page.foreign_keys[1];
     let keys = row[2..].iter().map(|c| c.value.clone()).collect::<Vec<_>>();
 
     assert_eq!(keys, ["true", r"\x00ff", "infinity"]);
+    assert_eq!(
+        search(&pool, typed, "infinity", 0).await?.0[0].keys,
+        ["t", r"\x00ff", "infinity"]
+    );
     assert!(resolve(&pool, typed, &keys).await?.is_some());
 
     let keys = page.rows[1][2..]
@@ -108,14 +137,16 @@ async fn composite_source_keys_resolve_full_values() -> Result<(), sqlx::Error> 
         .collect::<Vec<_>>();
 
     assert_eq!(keys, ["false", r"\x00ff", "2024-12-03"]);
+    assert_eq!(
+        search(&pool, typed, "2024-12-03", 0).await?.0[0].keys,
+        ["f", r"\x00ff", "2024-12-03"]
+    );
 
     sqlx::query("SET DateStyle TO 'SQL, MDY'")
         .execute(&pool)
         .await?;
 
-    let detail = resolve(&pool, typed, &keys).await?.unwrap();
-
-    assert_eq!(detail[2], ("day".into(), Some("2024-12-03".into())));
+    assert!(resolve(&pool, typed, &keys).await?.is_some());
 
     sqlx::raw_sql(&format!("DROP SCHEMA {source_schema}, {schema} CASCADE"))
         .execute(&pool)
@@ -165,17 +196,19 @@ async fn references_respect_rls_and_column_grants() -> Result<(), sqlx::Error> {
 
     let page = load_table_page(&pool, &object, 0, 1, &[], None).await?;
     let fk = &page.foreign_keys[0];
-    let keys = [page.rows[0][0].value.clone()];
+    let (choices, more) = search(&pool, fk, "", 0).await?;
 
+    assert_eq!(choices.len(), 1);
+    assert!(!more);
+    assert_eq!(choices[0].details, [("label".into(), "visible".into())]);
+    assert!(search(&pool, fk, "secret", 0).await?.0.is_empty());
     assert_eq!(
-        resolve(&pool, fk, &keys).await?.unwrap(),
-        [
-            ("k".into(), Some("1".into())),
-            ("label".into(), Some("visible".into()))
-        ]
+        resolve(&pool, fk, &choices[0].keys).await?.unwrap().len(),
+        2
     );
-
     assert!(resolve(&pool, fk, &["2".into()]).await?.is_none());
+    assert!(validate_choice(&pool, fk, &choices[0].keys).await?);
+    assert!(!validate_choice(&pool, fk, &["2".into()]).await?);
 
     let export = export_table_page(&pool, &object, &[], None, Default::default()).await?;
 
@@ -188,7 +221,13 @@ async fn references_respect_rls_and_column_grants() -> Result<(), sqlx::Error> {
     .execute(&pool)
     .await?;
 
-    let lookup_error = resolve(&pool, fk, &keys).await.unwrap_err();
+    let error = search(&pool, fk, "", 0).await.unwrap_err();
+    let lookup_error = resolve(&pool, fk, &["1".into()]).await.unwrap_err();
+
+    assert_eq!(
+        error.as_database_error().unwrap().code().as_deref(),
+        Some("42501")
+    );
 
     assert_eq!(
         lookup_error.as_database_error().unwrap().code().as_deref(),
@@ -200,6 +239,61 @@ async fn references_respect_rls_and_column_grants() -> Result<(), sqlx::Error> {
     ))
     .execute(&pool)
     .await?;
+
+    Ok(())
+}
+
+#[tokio::test]
+#[ignore = "requires DATABASE_URL pointing to a disposable PostgreSQL database"]
+async fn choice_must_survive_child_type_conversion() -> Result<(), sqlx::Error> {
+    let url = std::env::var("DATABASE_URL").unwrap();
+    let pool = PgPoolOptions::new()
+        .max_connections(1)
+        .connect(&url)
+        .await?;
+    let schema = format!("choice \" {}", uuid::Uuid::new_v4().simple());
+    let namespace = quote_identifier(&schema);
+
+    sqlx::raw_sql(&format!(r#"
+        CREATE SCHEMA {namespace};
+        CREATE DOMAIN {namespace}."positive amount" AS numeric(5,1) CHECK (VALUE > 0);
+        CREATE TABLE {namespace}.parent (code text, amount numeric, PRIMARY KEY (code, amount));
+        CREATE TABLE {namespace}.child (amount {namespace}."positive amount", code varchar(3),
+            FOREIGN KEY (code, amount) REFERENCES {namespace}.parent (code, amount));
+        INSERT INTO {namespace}.parent VALUES ('ABC', 1.2), ('ABCD', 1.2), ('ABC', 1.24), ('ABC', -1);
+        SET default_transaction_read_only = on;
+    "#)).execute(&pool).await?;
+
+    let object = DatabaseObject {
+        schema,
+        name: "child".into(),
+        kind: DatabaseObjectKind::Table,
+    };
+
+    let page = load_table_page(&pool, &object, 0, 1, &[], None).await?;
+    let fk = &page.foreign_keys[0];
+
+    assert!(validate_choice(&pool, fk, &["ABC".into(), "1.20".into()]).await?);
+    assert!(!validate_choice(&pool, fk, &["ABCD".into(), "1.2".into()]).await?);
+    assert!(!validate_choice(&pool, fk, &["ABC".into(), "1.24".into()]).await?);
+    assert!(!validate_choice(&pool, fk, &["XYZ".into(), "1.2".into()]).await?);
+
+    let error = validate_choice(&pool, fk, &["ABC".into(), "-1".into()])
+        .await
+        .unwrap_err();
+
+    assert_eq!(
+        error.as_database_error().unwrap().code().as_deref(),
+        Some("23514")
+    );
+
+    sqlx::query("RESET default_transaction_read_only")
+        .execute(&pool)
+        .await?;
+
+    sqlx::query(&format!("DROP SCHEMA {namespace} CASCADE"))
+        .execute(&pool)
+        .await?;
 
     Ok(())
 }

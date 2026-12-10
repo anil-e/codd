@@ -197,6 +197,7 @@ msgstr "Export fehlgeschlagen"
 #: src/window_content/structure_actions.rs:429 src/window_content/tabs.rs:94
 #: src/ui/components/connection_dialog.rs:966
 #: src/ui/components/table_browser.rs:1757
+#: src/ui/components/table_browser/insert_row.rs:451
 msgid "Close"
 msgstr "Schließen"
 
@@ -1485,10 +1486,12 @@ msgid "First page"
 msgstr "Erste Seite"
 
 #: src/ui/components/table_browser.rs:522
+#: src/ui/components/table_browser/reference_dialog/picker_pane.rs:202
 msgid "Previous page"
 msgstr "Vorherige Seite"
 
 #: src/ui/components/table_browser.rs:556
+#: src/ui/components/table_browser/reference_dialog/picker_pane.rs:203
 msgid "Next page"
 msgstr "Nächste Seite"
 
@@ -1898,15 +1901,70 @@ msgstr ""
 msgid "Open referenced record"
 msgstr "Referenzierten Datensatz öffnen"
 
-#: src/ui/components/table_browser/reference_dialog.rs:182
+#: src/ui/components/table_browser/cell_editor.rs:371
+msgid "Choose referenced record"
+msgstr "Referenzierten Datensatz auswählen"
+
+#: src/ui/components/table_browser/insert_row.rs:441
+#, rust-format
+msgid ""
+"The selected value does not fit the field for {column}. No fields were "
+"changed."
+msgstr ""
+"Der ausgewählte Wert passt nicht in das Feld für {column}. Es wurden keine "
+"Felder geändert."
+
+#: src/ui/components/table_browser/insert_row.rs:445
+msgid "Cannot use this record"
+msgstr "Dieser Datensatz kann nicht verwendet werden"
+
+#: src/ui/components/table_browser/reference_dialog.rs:184
 msgid "Permission denied for the referenced record."
 msgstr "Zugriff auf den referenzierten Datensatz verweigert."
 
-#: src/ui/components/table_browser/reference_dialog.rs:185
+#: src/ui/components/table_browser/reference_dialog.rs:187
 msgid "Could not load referenced data."
 msgstr "Die referenzierten Daten konnten nicht geladen werden."
 
-#: src/ui/components/table_browser/reference_dialog.rs:203
+#: src/ui/components/table_browser/reference_dialog.rs:205
+msgid "Choose a Record"
+msgstr "Datensatz auswählen"
+
+#: src/ui/components/table_browser/reference_dialog/picker_pane.rs:84
+#, rust-format
+msgid "Page {page}"
+msgstr "Seite {page}"
+
+#: src/ui/components/table_browser/reference_dialog/picker_pane.rs:97
+msgid "Search text is too long."
+msgstr "Der Suchtext ist zu lang."
+
+#: src/ui/components/table_browser/reference_dialog/picker_pane.rs:101
+msgid "Loading records…"
+msgstr "Datensätze werden geladen…"
+
+#: src/ui/components/table_browser/reference_dialog/picker_pane.rs:122
+msgid "No matching records."
+msgstr "Keine passenden Datensätze."
+
+#: src/ui/components/table_browser/reference_dialog/picker_pane.rs:180
+msgid "Search records"
+msgstr "Datensätze durchsuchen"
+
+#: src/ui/components/table_browser/reference_dialog/picker_pane.rs:282
+msgid "Checking record…"
+msgstr "Datensatz wird geprüft…"
+
+#: src/ui/components/table_browser/reference_dialog/picker_pane.rs:307
+msgid ""
+"This record is no longer visible or its key cannot be stored in the source "
+"field."
+msgstr ""
+"Dieser Datensatz ist nicht mehr sichtbar oder sein Schlüssel kann nicht im "
+"Quellfeld gespeichert werden."
+
+#: src/ui/components/table_browser/reference_dialog.rs:250
+#: src/ui/components/table_browser/reference_dialog/picker_pane.rs:41
 msgid "Referenced Record"
 msgstr "Referenzierter Datensatz"
 

@@ -1,13 +1,16 @@
 use crate::models::database_object::{DatabaseObject, DatabaseObjectKind, quote_identifier};
 use crate::models::table_browser::{TableCell, TableColumn, TableInsertValue};
+use crate::models::table_structure::TableForeignKey;
 use sqlx::PgPool;
 
 use super::page_sql::{primary_key_columns, primary_key_predicate};
+use super::transaction::{foreign_keys_are_current, lock_write_table, written_foreign_keys};
 
 pub async fn insert_table_row(
     pool: &PgPool,
     object: &DatabaseObject,
     columns: &[TableColumn],
+    foreign_keys: &[TableForeignKey],
     values: &[TableInsertValue],
 ) -> Result<(), TableRowInsertError> {
     validate_insert_input(object, columns, values)?;
@@ -27,10 +30,27 @@ pub async fn insert_table_row(
         }
     }
 
-    query
-        .execute(pool)
-        .await
-        .map_err(TableRowInsertError::Sqlx)?;
+    let expected = written_foreign_keys(
+        foreign_keys,
+        columns.iter().zip(values).filter_map(|(column, value)| {
+            (!matches!(value, TableInsertValue::Default)).then_some(column)
+        }),
+    );
+
+    if expected.is_empty() {
+        query.execute(pool).await?;
+    } else {
+        let mut transaction = pool.begin().await?;
+
+        lock_write_table(&mut transaction, object).await?;
+
+        if !foreign_keys_are_current(&mut transaction, object, &expected).await? {
+            return Err(TableRowInsertError::ForeignKeyChanged);
+        }
+
+        query.execute(&mut *transaction).await?;
+        transaction.commit().await?;
+    }
 
     Ok(())
 }
@@ -78,10 +98,17 @@ pub enum TableCellUpdateError {
 #[derive(Debug)]
 pub enum TableRowInsertError {
     NotATable,
+    ForeignKeyChanged,
     InvalidColumnValues,
     MissingRequiredValue(String),
     UnsupportedColumnType(String),
     Sqlx(sqlx::Error),
+}
+
+impl From<sqlx::Error> for TableRowInsertError {
+    fn from(error: sqlx::Error) -> Self {
+        Self::Sqlx(error)
+    }
 }
 
 #[derive(Debug)]
@@ -120,6 +147,10 @@ impl std::fmt::Display for TableRowInsertError {
         match self {
             Self::NotATable => write!(formatter, "Only tables can be edited."),
             Self::InvalidColumnValues => write!(formatter, "The submitted row is no longer valid."),
+            Self::ForeignKeyChanged => write!(
+                formatter,
+                "The foreign key has changed. Reload before inserting."
+            ),
             Self::MissingRequiredValue(column) => {
                 write!(formatter, "Missing value for required column {column}.")
             }
@@ -316,4 +347,127 @@ pub(super) fn validate_delete_input(
     }
 
     delete_row_sql(object, columns).map(|_| ())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::db::browser::load_table_page;
+    use crate::models::table_browser::TableInsertValue::{Default, Value};
+
+    #[tokio::test]
+    #[ignore = "requires DATABASE_URL pointing to a disposable PostgreSQL database"]
+    async fn stale_fk_retarget_blocks_only_inserts_writing_the_key() {
+        let pool = PgPool::connect(&std::env::var("DATABASE_URL").unwrap())
+            .await
+            .unwrap();
+
+        let schema = format!("retarget_{}", uuid::Uuid::new_v4().simple());
+
+        let object = DatabaseObject {
+            schema: schema.clone(),
+            name: "child".into(),
+            kind: DatabaseObjectKind::Table,
+        };
+
+        let table = object.qualified_name();
+
+        sqlx::raw_sql(&format!(
+            "CREATE SCHEMA {schema};
+             CREATE TABLE {schema}.first_parent (id int PRIMARY KEY);
+             CREATE TABLE {schema}.second_parent (id int PRIMARY KEY);
+             INSERT INTO {schema}.first_parent VALUES (1), (2);
+             INSERT INTO {schema}.second_parent VALUES (1), (2);
+             CREATE TABLE {table} (id int PRIMARY KEY, parent int CONSTRAINT fk REFERENCES {schema}.first_parent);
+             INSERT INTO {table} VALUES (1, 1)"
+        ))
+        .execute(&pool)
+        .await
+        .unwrap();
+
+        let page = load_table_page(&pool, &object, 0, 10, &[], None)
+            .await
+            .unwrap();
+
+        sqlx::raw_sql(&format!(
+            "ALTER TABLE {table} DROP CONSTRAINT fk;
+             ALTER TABLE {table} ADD CONSTRAINT fk FOREIGN KEY (parent) REFERENCES {schema}.second_parent"
+        ))
+        .execute(&pool)
+        .await
+        .unwrap();
+
+        let current = load_table_page(&pool, &object, 0, 10, &[], None)
+            .await
+            .unwrap();
+
+        let old = &page.foreign_keys[0];
+        let new = &current.foreign_keys[0];
+
+        assert_eq!(old.referenced_table, "first_parent");
+        assert_eq!(new.referenced_table, "second_parent");
+        assert_eq!(old.name, new.name);
+        assert_ne!(old.constraint_oid, new.constraint_oid);
+        assert_eq!(page.columns, current.columns);
+
+        let values = [Value("2".into()), Value("2".into())];
+
+        assert!(matches!(
+            insert_table_row(&pool, &object, &page.columns, &page.foreign_keys, &values).await,
+            Err(TableRowInsertError::ForeignKeyChanged)
+        ));
+
+        assert_eq!(
+            load_table_page(&pool, &object, 0, 10, &[], None)
+                .await
+                .unwrap()
+                .rows,
+            page.rows
+        );
+
+        insert_table_row(
+            &pool,
+            &object,
+            &page.columns,
+            &page.foreign_keys,
+            &[Value("3".into()), Default],
+        )
+        .await
+        .unwrap();
+
+        insert_table_row(
+            &pool,
+            &object,
+            &current.columns,
+            &current.foreign_keys,
+            &values,
+        )
+        .await
+        .unwrap();
+
+        sqlx::raw_sql(&format!(
+            "ALTER TABLE {table} RENAME TO old_child;
+             CREATE TABLE {table} (LIKE {schema}.old_child INCLUDING ALL)"
+        ))
+        .execute(&pool)
+        .await
+        .unwrap();
+
+        assert!(matches!(
+            insert_table_row(
+                &pool,
+                &object,
+                &current.columns,
+                &current.foreign_keys,
+                &values,
+            )
+            .await,
+            Err(TableRowInsertError::ForeignKeyChanged)
+        ));
+
+        sqlx::query(&format!("DROP SCHEMA {schema} CASCADE"))
+            .execute(&pool)
+            .await
+            .unwrap();
+    }
 }

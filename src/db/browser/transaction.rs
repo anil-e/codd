@@ -6,6 +6,7 @@ use super::editing::validate_update_input;
 use super::page_sql::{ROW_VERSION_SQL, primary_key_columns, primary_key_predicate};
 use crate::models::database_object::{DatabaseObject, quote_identifier};
 use crate::models::table_browser::{TableColumn, TableRowEdit};
+use crate::models::table_structure::TableForeignKey;
 
 #[derive(Debug)]
 pub enum TableEditError {
@@ -136,6 +137,58 @@ struct ColumnMetadata {
     ordinal_position: i32,
 }
 
+pub(super) fn written_foreign_keys<'a>(
+    foreign_keys: &'a [TableForeignKey],
+    columns: impl Iterator<Item = &'a TableColumn>,
+) -> Vec<&'a TableForeignKey> {
+    if foreign_keys.is_empty() {
+        return Vec::new();
+    }
+
+    let written: HashSet<_> = columns.map(|column| column.name.as_str()).collect();
+
+    foreign_keys
+        .iter()
+        .filter(|key| {
+            key.columns
+                .iter()
+                .any(|name| written.contains(name.as_str()))
+        })
+        .collect()
+}
+
+pub(super) async fn lock_write_table(
+    transaction: &mut Transaction<'_, Postgres>,
+    object: &DatabaseObject,
+) -> Result<(), sqlx::Error> {
+    sqlx::query(&format!(
+        "LOCK TABLE {} IN ROW EXCLUSIVE MODE",
+        object.qualified_name()
+    ))
+    .execute(&mut **transaction)
+    .await?;
+
+    Ok(())
+}
+
+pub(super) async fn foreign_keys_are_current(
+    transaction: &mut Transaction<'_, Postgres>,
+    object: &DatabaseObject,
+    expected: &[&TableForeignKey],
+) -> Result<bool, sqlx::Error> {
+    if expected.is_empty() {
+        return Ok(true);
+    }
+
+    let actual = super::load_foreign_keys(&mut **transaction, object, false).await?;
+
+    Ok(expected.iter().all(|key| {
+        actual.iter().any(|current| {
+            current.constraint_oid == key.constraint_oid && current.columns == key.columns
+        })
+    }))
+}
+
 async fn apply_locked_edits(
     transaction: &mut Transaction<'_, Postgres>,
     object: &DatabaseObject,
@@ -150,12 +203,7 @@ async fn apply_locked_edits(
         .execute(&mut **transaction)
         .await?;
 
-    sqlx::query(&format!(
-        "LOCK TABLE {} IN ROW EXCLUSIVE MODE",
-        object.qualified_name()
-    ))
-    .execute(&mut **transaction)
-    .await?;
+    lock_write_table(transaction, object).await?;
 
     let metadata = sqlx::query_as::<_, ColumnMetadata>(
         "SELECT a.attname AS name, format_type(a.atttypid, a.atttypmod) AS display_type,
