@@ -1,4 +1,5 @@
-use crate::models::connection::{ConnectionColor, SavedConnection};
+use crate::models::connection::SavedConnection;
+use gettextrs::gettext;
 use std::fs;
 use std::io;
 use std::path::PathBuf;
@@ -31,17 +32,54 @@ pub fn save_connection(
     })
 }
 
-pub fn update_connection_appearance(
-    connection_id: &str,
-    name: &str,
-    color: ConnectionColor,
+pub fn replace_connection(
+    previous: &SavedConnection,
+    updated: &SavedConnection,
 ) -> io::Result<Vec<SavedConnection>> {
-    update_connections(|connections| {
-        if let Some(existing) = connections.iter_mut().find(|item| item.id == connection_id) {
-            existing.name = name.to_string();
-            existing.color = color;
-        }
-    })
+    let mut connections = load_connections();
+
+    let Some(connection) = connections.iter_mut().find(|item| *item == previous) else {
+        return Err(io::Error::other(gettext(
+            "The saved connection changed. Reopen it and try again.",
+        )));
+    };
+
+    *connection = updated.clone();
+    atomic_save_connections(&connections)?;
+
+    Ok(connections)
+}
+
+pub fn save_selected_database(
+    active: &SavedConnection,
+    database: &str,
+) -> io::Result<Option<Vec<SavedConnection>>> {
+    let mut connections = load_connections();
+
+    if !update_selected_database(&mut connections, active, database) {
+        return Ok(None);
+    }
+
+    atomic_save_connections(&connections)?;
+
+    Ok(Some(connections))
+}
+
+fn update_selected_database(
+    connections: &mut [SavedConnection],
+    active: &SavedConnection,
+    database: &str,
+) -> bool {
+    let Some(saved) = connections.iter_mut().find(|item| item.id == active.id) else {
+        return false;
+    };
+
+    if saved.database != active.database || !saved.has_same_postgres_target(active) {
+        return false;
+    }
+
+    saved.database = database.to_string();
+    true
 }
 
 pub fn set_save_password(
@@ -103,4 +141,39 @@ pub(super) fn config_dir() -> PathBuf {
     }
 
     PathBuf::from(".")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::update_selected_database;
+    use crate::models::connection::{ConnectionColor, ConnectionForm};
+
+    #[test]
+    fn switching_databases_does_not_replace_an_edited_profile() {
+        let active = ConnectionForm {
+            name: "Local".to_string(),
+            username: "local".to_string(),
+            ..ConnectionForm::default()
+        }
+        .validate()
+        .expect("valid connection")
+        .saved;
+
+        let mut saved = [active.clone()];
+        saved[0].name = "Renamed".to_string();
+        saved[0].color = ConnectionColor::Green;
+
+        assert!(update_selected_database(&mut saved, &active, "selected"));
+        assert_eq!(saved[0].database, "selected");
+        assert_eq!(saved[0].name, "Renamed");
+        assert_eq!(saved[0].color, ConnectionColor::Green);
+        assert!(!update_selected_database(&mut saved, &active, "old"));
+
+        saved[0].database.clone_from(&active.database);
+        saved[0].host = "different.invalid".to_string();
+
+        assert!(!update_selected_database(&mut saved, &active, "old"));
+        assert_eq!(saved[0].database, active.database);
+        assert!(!update_selected_database(&mut [], &active, "old"));
+    }
 }

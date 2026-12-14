@@ -112,7 +112,7 @@ impl WindowContent {
         }
     }
 
-    fn apply_external_connections(
+    pub(super) fn apply_external_connections(
         &mut self,
         connections: Vec<SavedConnection>,
         widgets: &mut WindowContentWidgets,

@@ -29,6 +29,7 @@ use crate::ui::components::csv_export_dialog::{
 use crate::ui::components::{
     connection_dialog::{
         ConnectionDialog, ConnectionDialogConnected, ConnectionDialogInit, ConnectionDialogOutput,
+        ConnectionDialogRequest,
     },
     database_selector::{DatabaseSelector, DatabaseSelectorMsg, DatabaseSelectorOutput},
     editor::{SqlEditor, SqlEditorMsg, SqlEditorOutput},
@@ -625,11 +626,15 @@ impl Component for WindowContent {
             }
             WindowContentMsg::OpenConnectionDialog => {
                 if !self.shows_workspace() {
-                    self.open_connection_dialog(root, &sender, None);
+                    self.open_connection_dialog(
+                        root,
+                        &sender,
+                        ConnectionDialogRequest::Connect(None),
+                    );
                 }
             }
             WindowContentMsg::StartScreenOutput(StartScreenOutput::NewConnection) => {
-                self.open_connection_dialog(root, &sender, None);
+                self.open_connection_dialog(root, &sender, ConnectionDialogRequest::Connect(None));
             }
             WindowContentMsg::StartScreenOutput(StartScreenOutput::ConnectionsChanged(
                 connections,
@@ -638,7 +643,18 @@ impl Component for WindowContent {
                 self.broadcast_connections_changed(connections);
             }
             WindowContentMsg::StartScreenOutput(StartScreenOutput::OpenConnection(connection)) => {
-                self.open_connection_dialog(root, &sender, Some(connection));
+                self.open_connection_dialog(
+                    root,
+                    &sender,
+                    ConnectionDialogRequest::Connect(Some(connection)),
+                );
+            }
+            WindowContentMsg::StartScreenOutput(StartScreenOutput::EditConnection(connection)) => {
+                self.open_connection_dialog(
+                    root,
+                    &sender,
+                    ConnectionDialogRequest::Edit(connection),
+                );
             }
             WindowContentMsg::RunQuery => {
                 self.run_selected_query_tab(widgets, &sender);
@@ -882,6 +898,17 @@ impl Component for WindowContent {
             WindowContentMsg::ConnectionDialogOutput(ConnectionDialogOutput::Dismissed) => {
                 self.connection_dialog = None;
             }
+            WindowContentMsg::ConnectionDialogOutput(
+                ConnectionDialogOutput::ConnectionsChanged(connections),
+            ) => {
+                self.apply_external_connections(connections.clone(), widgets);
+                self.broadcast_connections_changed(connections);
+            }
+            WindowContentMsg::ConnectionDialogOutput(
+                ConnectionDialogOutput::CredentialWarning(error),
+            ) => {
+                widgets.toast_overlay.add_toast(adw::Toast::new(&error));
+            }
             WindowContentMsg::SidebarOutput(ObjectSidebarOutput::OpenObject(object)) => {
                 self.open_table_browser(object, widgets, &sender);
                 self.schedule_session_save(&sender);
@@ -1069,76 +1096,6 @@ fn copy_text_to_clipboard(text: &str) {
     if let Some(display) = gtk::gdk::Display::default() {
         display.clipboard().set_text(text);
     }
-}
-
-async fn update_saved_password(details: ConnectionDetails) -> Result<(), String> {
-    if details.saved.save_password {
-        if !details.password.is_empty() {
-            credential_store::store_password(&details.saved, &details.password)
-                .await
-                .map_err(|error| error.to_string())?;
-        }
-    } else {
-        credential_store::delete_password(&details.saved.id)
-            .await
-            .map_err(|error| error.to_string())?;
-    }
-
-    let Some(config) = details.saved.ssh_tunnel.as_ref() else {
-        credential_store::delete_ssh_password(&details.saved.id)
-            .await
-            .map_err(|error| error.to_string())?;
-        credential_store::delete_ssh_key_passphrase(&details.saved.id)
-            .await
-            .map_err(|error| error.to_string())?;
-
-        return Ok(());
-    };
-
-    if config.save_secret {
-        match config.auth_method {
-            crate::models::connection::SshAuthMethod::Password => {
-                if !details.ssh_password.is_empty() {
-                    credential_store::store_ssh_password(&details.saved, &details.ssh_password)
-                        .await
-                        .map_err(|error| error.to_string())?;
-                }
-                credential_store::delete_ssh_key_passphrase(&details.saved.id)
-                    .await
-                    .map_err(|error| error.to_string())?;
-            }
-            crate::models::connection::SshAuthMethod::PrivateKey => {
-                if !details.ssh_key_passphrase.is_empty() {
-                    credential_store::store_ssh_key_passphrase(
-                        &details.saved,
-                        &details.ssh_key_passphrase,
-                    )
-                    .await
-                    .map_err(|error| error.to_string())?;
-                }
-                credential_store::delete_ssh_password(&details.saved.id)
-                    .await
-                    .map_err(|error| error.to_string())?;
-            }
-            crate::models::connection::SshAuthMethod::Agent => {
-                credential_store::delete_ssh_password(&details.saved.id)
-                    .await
-                    .map_err(|error| error.to_string())?;
-                credential_store::delete_ssh_key_passphrase(&details.saved.id)
-                    .await
-                    .map_err(|error| error.to_string())?;
-            }
-        }
-    } else {
-        credential_store::delete_ssh_password(&details.saved.id)
-            .await
-            .map_err(|error| error.to_string())?;
-        credential_store::delete_ssh_key_passphrase(&details.saved.id)
-            .await
-            .map_err(|error| error.to_string())?;
-    }
-
-    Ok(())
 }
 
 impl WorkspaceNavigation {
@@ -1398,7 +1355,9 @@ impl WindowContent {
                     WindowContentCommandOutput::SavedPasswordUpdated {
                         connection_id: details.saved.id.clone(),
                         save_password: details.saved.save_password,
-                        result: update_saved_password(details).await,
+                        result: credential_store::update_connection_secrets(&details, true, true)
+                            .await
+                            .map_err(|error| error.to_string()),
                     }
                 });
             }
@@ -1765,7 +1724,7 @@ impl WindowContent {
         &mut self,
         root: &adw::ToolbarView,
         sender: &ComponentSender<Self>,
-        connection: Option<SavedConnection>,
+        request: ConnectionDialogRequest,
     ) {
         if let Some(dialog) = &self.connection_dialog {
             dialog.widget().present();
@@ -1781,7 +1740,7 @@ impl WindowContent {
             ConnectionDialog::builder()
                 .launch(ConnectionDialogInit {
                     parent_window,
-                    connection,
+                    request,
                 })
                 .forward(
                     sender.input_sender(),

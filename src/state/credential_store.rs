@@ -1,7 +1,7 @@
 use std::collections::HashMap;
 
 use crate::config::APP_ID;
-use crate::models::connection::SavedConnection;
+use crate::models::connection::{ConnectionDetails, SavedConnection, SshAuthMethod};
 
 const POSTGRES_PASSWORD_SECRET_TYPE: &str = "postgres-password";
 const SSH_PASSWORD_SECRET_TYPE: &str = "ssh-password";
@@ -170,6 +170,55 @@ async fn has_secret(
 
 pub async fn is_available() -> Result<(), CredentialError> {
     let _ = unlocked_keyring().await?;
+
+    Ok(())
+}
+
+pub async fn update_connection_secrets(
+    details: &ConnectionDetails,
+    update_password: bool,
+    update_ssh: bool,
+) -> Result<(), CredentialError> {
+    let connection = &details.saved;
+
+    if update_password {
+        if !connection.save_password {
+            delete_password(&connection.id).await?;
+        } else if !details.password.is_empty() {
+            store_password(connection, &details.password).await?;
+        }
+    }
+
+    if !update_ssh {
+        return Ok(());
+    }
+
+    let ssh_method = connection
+        .ssh_tunnel
+        .as_ref()
+        .filter(|config| config.save_secret)
+        .map(|config| config.auth_method);
+
+    match ssh_method {
+        Some(SshAuthMethod::Password) => {
+            if let Some(password) = details.new_ssh_secret() {
+                store_ssh_password(connection, password).await?;
+            }
+
+            delete_ssh_key_passphrase(&connection.id).await?;
+        }
+        Some(SshAuthMethod::PrivateKey) => {
+            if let Some(passphrase) = details.new_ssh_secret() {
+                store_ssh_key_passphrase(connection, passphrase).await?;
+            }
+
+            delete_ssh_password(&connection.id).await?;
+        }
+        _ => {
+            delete_ssh_password(&connection.id).await?;
+            delete_ssh_key_passphrase(&connection.id).await?;
+        }
+    }
 
     Ok(())
 }

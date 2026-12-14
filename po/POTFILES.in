@@ -12,6 +12,7 @@ src/window_content/structure_actions.rs
 src/window_content/tabs.rs
 src/models/connection.rs
 src/models/completion.rs
+src/state/connection_store.rs
 src/ui/components/connection_color.rs
 src/ui/components/connection_dialog.rs
 src/ui/components/csv_export_dialog.rs

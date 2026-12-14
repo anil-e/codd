@@ -159,9 +159,8 @@ impl WindowContent {
             return;
         };
 
-        details.saved.database = database.clone();
-
-        let saved_connections = connection_store::save_connection(&mut details.saved, false);
+        let saved_connections = connection_store::save_selected_database(&details.saved, &database);
+        details.saved.database.clone_from(&database);
         let connection = details.saved.clone();
         self.active_connection_details = Some(details);
         self.state.active_connection = Some(connection.clone());
@@ -183,12 +182,13 @@ impl WindowContent {
         self.reload_schema(sender);
 
         match saved_connections {
-            Ok(connections) => {
+            Ok(Some(connections)) => {
                 self.state.connections.clone_from(&connections);
                 self.start_screen
                     .emit(StartScreenMsg::SetConnections(connections.clone()));
                 self.broadcast_connections_changed(connections);
             }
+            Ok(None) => {}
             Err(error) => {
                 widgets.toast_overlay.add_toast(adw::Toast::new(&format!(
                     "{}: {error}",

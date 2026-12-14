@@ -15,17 +15,23 @@ use super::connection_color::{color_row, selected_color};
 
 pub struct ConnectionDialogInit {
     pub parent_window: gtk::Window,
-    pub connection: Option<SavedConnection>,
+    pub request: ConnectionDialogRequest,
+}
+
+pub enum ConnectionDialogRequest {
+    Connect(Option<SavedConnection>),
+    Edit(SavedConnection),
 }
 
 pub struct ConnectionDialog {
     form: ConnectionForm,
     ssh_auth_method_model: gtk::StringList,
     is_busy: bool,
+    is_editing: bool,
     saved_password_state: SavedPasswordState,
     credential_state: CredentialState,
     pending_trusted_host_key_save: bool,
-    saved_color: Option<ConnectionColor>,
+    original: Option<SavedConnection>,
 }
 
 #[derive(Debug)]
@@ -33,6 +39,12 @@ pub struct ConnectionDialogConnected {
     pub details: ConnectionDetails,
     pub connection: PostgresConnection,
     pub color_was_edited: bool,
+}
+
+#[derive(Debug)]
+pub struct SavedCredentialSettings {
+    pending: SavedConnection,
+    updated: SavedConnection,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -74,11 +86,14 @@ pub enum ConnectionDialogMsg {
     TrustSshHostKeyAndTest(String),
     TestConnection,
     Connect,
+    Save,
 }
 
 #[derive(Debug)]
 pub enum ConnectionDialogOutput {
     Connected(Box<ConnectionDialogConnected>),
+    ConnectionsChanged(Vec<SavedConnection>),
+    CredentialWarning(String),
     Dismissed,
 }
 
@@ -88,6 +103,7 @@ pub enum ConnectionDialogCommandOutput {
     SavedPasswordChecked(Result<bool, String>),
     TestFinished(Result<(), ConnectionDialogError>),
     ConnectFinished(Result<Box<ConnectionDialogConnected>, ConnectionDialogError>),
+    SaveCredentialsFinished(Result<Box<SavedCredentialSettings>, String>),
 }
 
 #[derive(Debug)]
@@ -118,11 +134,15 @@ impl Component for ConnectionDialog {
 
     view! {
         dialog = adw::Window {
-            set_title: Some(&gettext("PostgreSQL Connection")),
+            set_title: Some(&model.title()),
             set_default_size: (500, 680),
             set_modal: true,
 
-            connect_close_request[sender] => move |_| {
+            connect_close_request[sender] => move |window| {
+                if !window.is_deletable() {
+                    return glib::Propagation::Stop;
+                }
+
                 let _ = sender.output(ConnectionDialogOutput::Dismissed);
                 glib::Propagation::Proceed
             },
@@ -133,7 +153,7 @@ impl Component for ConnectionDialog {
                 #[wrap(Some)]
                 set_child = &adw::ToolbarView {
                     add_top_bar = &adw::HeaderBar {
-                        set_title_widget: Some(&gtk::Label::new(Some(&gettext("PostgreSQL Connection")))),
+                        set_title_widget: Some(&gtk::Label::new(Some(&model.title()))),
                     },
 
                     #[wrap(Some)]
@@ -404,11 +424,13 @@ impl Component for ConnectionDialog {
                             },
 
                             gtk::Button {
-                                set_label: &gettext("Connect"),
+                                set_label: &model.submit_label(),
                                 add_css_class: "suggested-action",
                                 #[watch]
                                 set_sensitive: !model.is_busy && model.can_submit(),
-                                connect_clicked => ConnectionDialogMsg::Connect,
+                                connect_clicked[sender] => move |_| {
+                                    sender.input(if is_editing { ConnectionDialogMsg::Save } else { ConnectionDialogMsg::Connect });
+                                },
                             },
                             },
                         }
@@ -425,13 +447,19 @@ impl Component for ConnectionDialog {
     ) -> ComponentParts<Self> {
         root.set_transient_for(Some(&init.parent_window));
 
+        let (original, is_editing) = match init.request {
+            ConnectionDialogRequest::Connect(connection) => (connection, false),
+            ConnectionDialogRequest::Edit(connection) => (Some(connection), true),
+        };
+
+        let form = original
+            .as_ref()
+            .map(ConnectionForm::from_saved)
+            .unwrap_or_default();
         let model = ConnectionDialog {
-            saved_color: init.connection.as_ref().map(|connection| connection.color),
-            form: init
-                .connection
-                .as_ref()
-                .map(ConnectionForm::from_saved)
-                .unwrap_or_default(),
+            form,
+            original,
+            is_editing,
             ssh_auth_method_model: ssh_auth_method_model(),
             is_busy: false,
             saved_password_state: SavedPasswordState::Unknown,
@@ -450,13 +478,15 @@ impl Component for ConnectionDialog {
             )
         });
 
-        if let Some(connection) = init
-            .connection
+        if let Some(connection) = model
+            .original
+            .as_ref()
             .filter(|connection| connection.save_password)
         {
+            let id = connection.id.clone();
             sender.oneshot_command(async move {
                 ConnectionDialogCommandOutput::SavedPasswordChecked(
-                    credential_store::has_password(&connection.id)
+                    credential_store::has_password(&id)
                         .await
                         .map_err(|error| error.to_string()),
                 )
@@ -529,25 +559,35 @@ impl Component for ConnectionDialog {
             }
 
             ConnectionDialogMsg::TestConnection => {
+                if self.is_busy {
+                    return;
+                }
+
                 let Some(details) = self.validated_details(widgets) else {
                     return;
                 };
 
                 self.ensure_form_id(&details);
                 self.is_busy = true;
+
                 sender.oneshot_command(async move {
                     ConnectionDialogCommandOutput::TestFinished(test_connection(details).await)
                 });
             }
 
             ConnectionDialogMsg::Connect => {
+                if self.is_editing || self.is_busy {
+                    return;
+                }
+
                 let Some(details) = self.validated_details(widgets) else {
                     return;
                 };
 
                 self.ensure_form_id(&details);
                 self.is_busy = true;
-                let color_was_edited = self.saved_color != Some(details.saved.color);
+                let color_was_edited =
+                    self.original.as_ref().map(|saved| saved.color) != Some(details.saved.color);
 
                 sender.oneshot_command(async move {
                     ConnectionDialogCommandOutput::ConnectFinished(
@@ -555,19 +595,24 @@ impl Component for ConnectionDialog {
                     )
                 });
             }
+
+            ConnectionDialogMsg::Save => {
+                if self.is_editing && !self.is_busy {
+                    self.save_changes(widgets, &sender, root);
+                }
+            }
         }
 
         self.update_view(widgets, sender);
     }
 
-    fn update_cmd(
+    fn update_cmd_with_view(
         &mut self,
+        widgets: &mut Self::Widgets,
         msg: Self::CommandOutput,
         sender: ComponentSender<Self>,
         root: &Self::Root,
     ) {
-        self.is_busy = false;
-
         match msg {
             ConnectionDialogCommandOutput::CredentialChecked(Ok(())) => {
                 self.credential_state = CredentialState::Available;
@@ -575,8 +620,6 @@ impl Component for ConnectionDialog {
 
             ConnectionDialogCommandOutput::CredentialChecked(Err(error)) => {
                 self.credential_state = CredentialState::Unavailable(error);
-                self.form.save_password = false;
-                self.form.ssh_save_secret = false;
             }
 
             ConnectionDialogCommandOutput::SavedPasswordChecked(Ok(true)) => {
@@ -589,54 +632,112 @@ impl Component for ConnectionDialog {
 
             ConnectionDialogCommandOutput::SavedPasswordChecked(Err(error)) => {
                 self.saved_password_state = SavedPasswordState::Error;
-                show_error_dialog(root, &gettext("Reading the saved password failed"), &error);
+                if self.can_save_password() {
+                    show_error_dialog(root, &gettext("Reading the saved password failed"), &error);
+                }
             }
 
             ConnectionDialogCommandOutput::TestFinished(Ok(())) => {
-                self.save_trusted_host_key_after_test(root);
+                self.is_busy = false;
+                self.save_trusted_host_key_after_test(root, &sender);
                 if let Some(toast_overlay) = root.toast_overlay() {
                     toast_overlay
                         .add_toast(adw::Toast::new(&gettext("Connection test succeeded.")));
                 }
             }
 
-            ConnectionDialogCommandOutput::TestFinished(Err(error)) => match error {
-                ConnectionDialogError::UntrustedSshHostKey(fingerprint) => {
-                    show_trust_ssh_host_key_dialog(
-                        root,
-                        &sender,
-                        fingerprint,
-                        SshHostKeyAction::Test,
-                    );
+            ConnectionDialogCommandOutput::TestFinished(Err(error)) => {
+                self.is_busy = false;
+
+                match error {
+                    ConnectionDialogError::UntrustedSshHostKey(fingerprint) => {
+                        show_trust_ssh_host_key_dialog(
+                            root,
+                            &sender,
+                            fingerprint,
+                            SshHostKeyAction::Test,
+                        );
+                    }
+                    ConnectionDialogError::Message(error) => {
+                        show_error_dialog(root, &gettext("Connection test failed"), &error);
+                    }
                 }
-                ConnectionDialogError::Message(error) => {
-                    show_error_dialog(root, &gettext("Connection test failed"), &error);
-                }
-            },
+            }
 
             ConnectionDialogCommandOutput::ConnectFinished(Ok(connected)) => {
                 let _ = sender.output(ConnectionDialogOutput::Connected(connected));
                 root.close();
+                return;
             }
 
-            ConnectionDialogCommandOutput::ConnectFinished(Err(error)) => match error {
-                ConnectionDialogError::UntrustedSshHostKey(fingerprint) => {
-                    show_trust_ssh_host_key_dialog(
-                        root,
-                        &sender,
-                        fingerprint,
-                        SshHostKeyAction::Connect,
-                    );
+            ConnectionDialogCommandOutput::ConnectFinished(Err(error)) => {
+                self.is_busy = false;
+
+                match error {
+                    ConnectionDialogError::UntrustedSshHostKey(fingerprint) => {
+                        show_trust_ssh_host_key_dialog(
+                            root,
+                            &sender,
+                            fingerprint,
+                            SshHostKeyAction::Connect,
+                        );
+                    }
+                    ConnectionDialogError::Message(error) => {
+                        show_error_dialog(root, &gettext("Connection failed"), &error);
+                    }
                 }
-                ConnectionDialogError::Message(error) => {
-                    show_error_dialog(root, &gettext("Connection failed"), &error);
-                }
-            },
+            }
+
+            ConnectionDialogCommandOutput::SaveCredentialsFinished(result) => {
+                let result = result.and_then(|settings| {
+                    if settings.pending == settings.updated {
+                        return Ok(connection_store::load_connections());
+                    }
+
+                    connection_store::replace_connection(&settings.pending, &settings.updated)
+                        .map_err(|error| error.to_string())
+                });
+
+                let connections = match result {
+                    Ok(connections) => connections,
+                    Err(error) => {
+                        let _ = sender.output(ConnectionDialogOutput::CredentialWarning(format!(
+                            "{}: {error}",
+                            gettext("Connection saved, but updating the saved credentials failed")
+                        )));
+
+                        connection_store::load_connections()
+                    }
+                };
+
+                let _ = sender.output(ConnectionDialogOutput::ConnectionsChanged(connections));
+                root.set_deletable(true);
+                root.close();
+                return;
+            }
         }
+
+        self.update_view(widgets, sender);
     }
 }
 
 impl ConnectionDialog {
+    fn title(&self) -> String {
+        if self.is_editing {
+            gettext("Edit Connection")
+        } else {
+            gettext("PostgreSQL Connection")
+        }
+    }
+
+    fn submit_label(&self) -> String {
+        if self.is_editing {
+            gettext("Save")
+        } else {
+            gettext("Connect")
+        }
+    }
+
     fn can_submit(&self) -> bool {
         !self.form.name.trim().is_empty()
             && !self.form.host.trim().is_empty()
@@ -657,12 +758,97 @@ impl ConnectionDialog {
 
     fn validated_details(&self, widgets: &ConnectionDialogWidgets) -> Option<ConnectionDetails> {
         match self.form.validate() {
-            Ok(details) => Some(details),
+            Ok(mut details) => {
+                details.restrict_saved_credentials(self.original.as_ref());
+
+                Some(details)
+            }
             Err(error) => {
                 widgets.toast_overlay.add_toast(adw::Toast::new(&error));
                 None
             }
         }
+    }
+
+    fn save_changes(
+        &mut self,
+        widgets: &ConnectionDialogWidgets,
+        sender: &ComponentSender<Self>,
+        root: &adw::Window,
+    ) {
+        let Some(original) = self.original.as_ref() else {
+            return;
+        };
+
+        let Some(mut details) = self.validated_details(widgets) else {
+            return;
+        };
+
+        if !self.can_save_password() {
+            details.password.clear();
+            details.ssh_password.clear();
+            details.ssh_key_passphrase.clear();
+            details.restrict_saved_credentials(Some(original));
+        }
+
+        let new_password = details.saved.save_password && !details.password.is_empty();
+        let new_ssh_secret = details.new_ssh_secret().is_some();
+        let old_ssh_saved = original
+            .ssh_tunnel
+            .as_ref()
+            .is_some_and(|config| config.save_secret);
+        let ssh_saved = details
+            .saved
+            .ssh_tunnel
+            .as_ref()
+            .is_some_and(|config| config.save_secret);
+        let update_password = new_password || original.save_password != details.saved.save_password;
+        let update_ssh = new_ssh_secret || old_ssh_saved != ssh_saved;
+        let mut pending = details.saved.clone();
+
+        if new_password {
+            pending.save_password = false;
+        }
+
+        if new_ssh_secret && let Some(config) = pending.ssh_tunnel.as_mut() {
+            config.save_secret = false;
+        }
+
+        let connections = match connection_store::replace_connection(original, &pending) {
+            Ok(connections) => connections,
+            Err(error) => {
+                show_error_dialog(
+                    root,
+                    &gettext("Saving the connection failed"),
+                    &error.to_string(),
+                );
+                return;
+            }
+        };
+
+        if !update_password && !update_ssh {
+            let _ = sender.output(ConnectionDialogOutput::ConnectionsChanged(connections));
+            root.close();
+            return;
+        }
+
+        self.is_busy = true;
+        root.set_deletable(false);
+
+        sender.oneshot_command(async move {
+            let result =
+                credential_store::update_connection_secrets(&details, update_password, update_ssh)
+                    .await
+                    .map(|()| {
+                        Box::new(SavedCredentialSettings {
+                            pending,
+                            updated: details.saved,
+                        })
+                    })
+                    .map_err(|error| error.to_string());
+
+            ConnectionDialogCommandOutput::SaveCredentialsFinished(result)
+        });
     }
 
     fn save_password_subtitle(&self) -> String {
@@ -725,27 +911,52 @@ impl ConnectionDialog {
         self.form.ssh_private_key_path.clone()
     }
 
-    fn save_trusted_host_key_after_test(&mut self, root: &adw::Window) {
+    fn save_trusted_host_key_after_test(
+        &mut self,
+        root: &adw::Window,
+        sender: &ComponentSender<Self>,
+    ) {
         if !self.pending_trusted_host_key_save {
             return;
         }
 
         self.pending_trusted_host_key_save = false;
 
-        if self.saved_color.is_none() {
+        if self.is_editing {
             return;
         }
 
-        let Ok(mut details) = self.form.validate() else {
+        let Some(original) = self.original.as_ref() else {
             return;
         };
 
-        if let Err(error) = connection_store::save_connection(&mut details.saved, false) {
-            show_error_dialog(
+        let Ok(details) = self.form.validate() else {
+            return;
+        };
+
+        let mut updated = original.clone();
+
+        let (Some(saved), Some(tested)) = (updated.ssh_tunnel.as_mut(), details.saved.ssh_tunnel)
+        else {
+            return;
+        };
+
+        if !saved.has_same_target(&tested) {
+            return;
+        }
+
+        saved.host_key_fingerprint = tested.host_key_fingerprint;
+
+        match connection_store::replace_connection(original, &updated) {
+            Ok(connections) => {
+                self.original = Some(updated);
+                let _ = sender.output(ConnectionDialogOutput::ConnectionsChanged(connections));
+            }
+            Err(error) => show_error_dialog(
                 root,
                 &gettext("Saving the trusted SSH host key failed"),
                 &error.to_string(),
-            );
+            ),
         }
     }
 
@@ -980,7 +1191,6 @@ fn show_error_dialog(parent: &adw::Window, heading: &str, error: &str) {
 
     let dialog = adw::AlertDialog::builder()
         .heading(heading)
-        .body(gettext("PostgreSQL returned the following error:"))
         .extra_child(&scrolled)
         .close_response("close")
         .build();

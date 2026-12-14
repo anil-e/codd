@@ -17,6 +17,19 @@ pub struct SavedConnection {
     pub ssh_tunnel: Option<SshTunnelConfig>,
 }
 
+impl SavedConnection {
+    pub fn has_same_postgres_target(&self, other: &Self) -> bool {
+        self.host == other.host
+            && self.port == other.port
+            && self.username == other.username
+            && match (self.ssh_tunnel.as_ref(), other.ssh_tunnel.as_ref()) {
+                (Some(left), Some(right)) => left.has_same_target(right),
+                (None, None) => true,
+                _ => false,
+            }
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ConnectionForm {
     pub id: Option<String>,
@@ -55,6 +68,53 @@ impl ConnectionDetails {
 
         details
     }
+
+    pub fn restrict_saved_credentials(&mut self, previous: Option<&SavedConnection>) {
+        if self.password.is_empty()
+            && !previous.is_some_and(|saved| {
+                saved.save_password && self.saved.has_same_postgres_target(saved)
+            })
+        {
+            self.saved.save_password = false;
+        }
+
+        if let Some(config) = self.saved.ssh_tunnel.as_mut() {
+            let has_new_secret = match config.auth_method {
+                SshAuthMethod::Password => !self.ssh_password.is_empty(),
+                SshAuthMethod::PrivateKey => !self.ssh_key_passphrase.is_empty(),
+                SshAuthMethod::Agent => false,
+            };
+
+            let previous_ssh = previous.and_then(|saved| saved.ssh_tunnel.as_ref());
+
+            if !has_new_secret
+                && !previous_ssh.is_some_and(|saved| {
+                    saved.save_secret
+                        && config.has_same_target(saved)
+                        && config.auth_method == saved.auth_method
+                        && config.private_key_path == saved.private_key_path
+                })
+            {
+                config.save_secret = false;
+            }
+        }
+    }
+
+    pub fn new_ssh_secret(&self) -> Option<&str> {
+        let config = self
+            .saved
+            .ssh_tunnel
+            .as_ref()
+            .filter(|config| config.save_secret)?;
+
+        let secret = match config.auth_method {
+            SshAuthMethod::Password => self.ssh_password.as_str(),
+            SshAuthMethod::PrivateKey => self.ssh_key_passphrase.as_str(),
+            SshAuthMethod::Agent => return None,
+        };
+
+        (!secret.is_empty()).then_some(secret)
+    }
 }
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -89,6 +149,12 @@ pub struct SshTunnelConfig {
     pub save_secret: bool,
     #[serde(default)]
     pub host_key_fingerprint: Option<String>,
+}
+
+impl SshTunnelConfig {
+    pub fn has_same_target(&self, other: &Self) -> bool {
+        self.host == other.host && self.port == other.port && self.username == other.username
+    }
 }
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -275,6 +341,53 @@ fn connection_id() -> String {
 #[cfg(test)]
 mod tests {
     use super::{ConnectionColor, ConnectionForm, SavedConnection, SshAuthMethod, SshTunnelConfig};
+
+    #[test]
+    fn editing_name_color_or_database_keeps_saved_credentials() {
+        let original = SavedConnection {
+            save_password: true,
+            ssh_tunnel: Some(private_key_tunnel_config()),
+            ..saved_connection()
+        };
+
+        let mut form = ConnectionForm::from_saved(&original);
+        form.name = "Renamed".to_string();
+        form.color = ConnectionColor::Green;
+        form.database = "other".to_string();
+
+        let mut details = form.validate().expect("valid connection");
+        details.restrict_saved_credentials(Some(&original));
+
+        assert!(details.saved.save_password);
+        assert!(details.saved.ssh_tunnel.unwrap().save_secret);
+    }
+
+    #[test]
+    fn changing_ssh_target_does_not_reuse_old_credentials() {
+        let original = SavedConnection {
+            save_password: true,
+            ssh_tunnel: Some(private_key_tunnel_config()),
+            ..saved_connection()
+        };
+
+        let mut form = ConnectionForm::from_saved(&original);
+        form.ssh_host = "different.invalid".to_string();
+
+        let mut details = form.validate().expect("valid connection");
+        details.restrict_saved_credentials(Some(&original));
+
+        assert!(!details.saved.save_password);
+        assert!(!details.saved.ssh_tunnel.unwrap().save_secret);
+
+        form.password = "replacement".to_string();
+        form.ssh_key_passphrase = "new passphrase".to_string();
+
+        let mut details = form.validate().expect("valid connection");
+        details.restrict_saved_credentials(Some(&original));
+
+        assert!(details.saved.save_password);
+        assert_eq!(details.new_ssh_secret(), Some("new passphrase"));
+    }
 
     #[test]
     fn saved_connection_defaults_save_password_for_legacy_json() {
