@@ -27,7 +27,9 @@ use crate::ui::components::csv_export_dialog::{
     show_csv_export_options_dialog, show_csv_save_dialog,
 };
 use crate::ui::components::{
-    connection_dialog::{ConnectionDialog, ConnectionDialogInit, ConnectionDialogOutput},
+    connection_dialog::{
+        ConnectionDialog, ConnectionDialogConnected, ConnectionDialogInit, ConnectionDialogOutput,
+    },
     database_selector::{DatabaseSelector, DatabaseSelectorMsg, DatabaseSelectorOutput},
     editor::{SqlEditor, SqlEditorMsg, SqlEditorOutput},
     results::{QueryResults, QueryResultsMsg, QueryResultsOutput},
@@ -876,13 +878,7 @@ impl Component for WindowContent {
             }
             WindowContentMsg::ConnectionDialogOutput(ConnectionDialogOutput::Connected(
                 connected,
-            )) => self.handle_connected(
-                connected.details,
-                connected.connection,
-                widgets,
-                &sender,
-                root,
-            ),
+            )) => self.handle_connected(*connected, widgets, &sender, root),
             WindowContentMsg::ConnectionDialogOutput(ConnectionDialogOutput::Dismissed) => {
                 self.connection_dialog = None;
             }
@@ -1276,6 +1272,7 @@ impl WindowContent {
         self.database_selector
             .emit(DatabaseSelectorMsg::SetContext {
                 connection_title: String::new(),
+                connection_color: Default::default(),
                 active_database: String::new(),
                 databases: Vec::new(),
             });
@@ -1332,8 +1329,7 @@ impl WindowContent {
 
     fn handle_connected(
         &mut self,
-        details: ConnectionDetails,
-        postgres: db::postgres::PostgresConnection,
+        connected: ConnectionDialogConnected,
         widgets: &mut WindowContentWidgets,
         sender: &ComponentSender<Self>,
         root: &adw::ToolbarView,
@@ -1345,15 +1341,24 @@ impl WindowContent {
         }
 
         if self.file_operation_pending() || self.close_preparation_pending() {
-            self.pending_navigation.deferred_connection = Some((details, postgres));
+            self.pending_navigation.deferred_connection = Some(connected);
             return;
         }
+
         self.active_database_switch_request_id = None;
         self.active_database_list_request_id = None;
         self.pending_navigation.deferred_switch = None;
         self.cancel_all_queries();
         self.advance_table_script_generation();
 
+        let ConnectionDialogConnected {
+            mut details,
+            connection: postgres,
+            color_was_edited,
+        } = connected;
+
+        let saved_connections =
+            connection_store::save_connection(&mut details.saved, color_was_edited);
         let connection = details.saved.clone();
         self.state.active_connection = Some(connection.clone());
         self.state.active_database = Some(connection.database.clone());
@@ -1361,6 +1366,7 @@ impl WindowContent {
         self.database_selector
             .emit(DatabaseSelectorMsg::SetContext {
                 connection_title: connection.name.clone(),
+                connection_color: connection.color,
                 active_database: connection.database.clone(),
                 databases: vec![connection.database.clone()],
             });
@@ -1378,7 +1384,7 @@ impl WindowContent {
         self.show_workspace(widgets, root, &connection);
         self.restore_saved_session_or_default(widgets, sender);
 
-        match connection_store::save_connection(&connection) {
+        match saved_connections {
             Ok(connections) => {
                 self.state.connections.clone_from(&connections);
                 self.start_screen

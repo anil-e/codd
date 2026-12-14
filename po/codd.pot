@@ -854,6 +854,34 @@ msgstr ""
 msgid "Name"
 msgstr ""
 
+#: src/ui/components/connection_color.rs:18
+msgid "No Color"
+msgstr ""
+
+#: src/ui/components/connection_color.rs:19
+msgid "Blue"
+msgstr ""
+
+#: src/ui/components/connection_color.rs:20
+msgid "Green"
+msgstr ""
+
+#: src/ui/components/connection_color.rs:21
+msgid "Orange"
+msgstr ""
+
+#: src/ui/components/connection_color.rs:22
+msgid "Red"
+msgstr ""
+
+#: src/ui/components/connection_color.rs:23
+msgid "Purple"
+msgstr ""
+
+#: src/ui/components/connection_color.rs:28
+msgid "Color"
+msgstr ""
+
 #: src/ui/components/connection_dialog.rs:102
 msgid "SSH host key is not trusted yet. Fingerprint:"
 msgstr ""
@@ -1109,8 +1137,8 @@ msgstr ""
 msgid "Connections"
 msgstr ""
 
-#: src/ui/components/start_screen.rs:161
-msgid "Renaming the connection failed"
+#: src/ui/components/start_screen.rs:168
+msgid "Saving the connection appearance failed"
 msgstr ""
 
 #: src/ui/components/start_screen.rs:199
@@ -1125,20 +1153,12 @@ msgstr ""
 msgid "Default database"
 msgstr ""
 
-#: src/ui/components/start_screen.rs:267
-msgid "Rename connection"
+#: src/ui/components/start_screen.rs:276 src/ui/components/start_screen.rs:342
+msgid "Edit Name and Color"
 msgstr ""
 
 #: src/ui/components/start_screen.rs:273
 msgid "Remove connection"
-msgstr ""
-
-#: src/ui/components/start_screen.rs:328
-msgid "Rename Connection"
-msgstr ""
-
-#: src/ui/components/start_screen.rs:329
-msgid "Choose a new name for this connection."
 msgstr ""
 
 #: src/ui/components/start_screen.rs:361

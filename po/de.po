@@ -895,6 +895,34 @@ msgstr "Schema"
 msgid "Name"
 msgstr "Name"
 
+#: src/ui/components/connection_color.rs:18
+msgid "No Color"
+msgstr "Keine Farbe"
+
+#: src/ui/components/connection_color.rs:19
+msgid "Blue"
+msgstr "Blau"
+
+#: src/ui/components/connection_color.rs:20
+msgid "Green"
+msgstr "Grün"
+
+#: src/ui/components/connection_color.rs:21
+msgid "Orange"
+msgstr "Orange"
+
+#: src/ui/components/connection_color.rs:22
+msgid "Red"
+msgstr "Rot"
+
+#: src/ui/components/connection_color.rs:23
+msgid "Purple"
+msgstr "Violett"
+
+#: src/ui/components/connection_color.rs:28
+msgid "Color"
+msgstr "Farbe"
+
 #: src/ui/components/connection_dialog.rs:102
 msgid "SSH host key is not trusted yet. Fingerprint:"
 msgstr "SSH-Host-Key ist noch nicht vertrauenswürdig. Fingerprint:"
@@ -1157,9 +1185,9 @@ msgstr "Verbindung hinzufügen..."
 msgid "Connections"
 msgstr "Verbindungen"
 
-#: src/ui/components/start_screen.rs:161
-msgid "Renaming the connection failed"
-msgstr "Umbenennen der Verbindung fehlgeschlagen"
+#: src/ui/components/start_screen.rs:168
+msgid "Saving the connection appearance failed"
+msgstr "Name und Farbe der Verbindung konnten nicht gespeichert werden"
 
 #: src/ui/components/start_screen.rs:199
 msgid "Removing the connection failed"
@@ -1173,21 +1201,13 @@ msgstr "Entfernen des gespeicherten Passworts fehlgeschlagen"
 msgid "Default database"
 msgstr "Standarddatenbank"
 
-#: src/ui/components/start_screen.rs:267
-msgid "Rename connection"
-msgstr "Verbindung umbenennen"
+#: src/ui/components/start_screen.rs:276 src/ui/components/start_screen.rs:342
+msgid "Edit Name and Color"
+msgstr "Name und Farbe ändern"
 
 #: src/ui/components/start_screen.rs:273
 msgid "Remove connection"
 msgstr "Verbindung entfernen"
-
-#: src/ui/components/start_screen.rs:328
-msgid "Rename Connection"
-msgstr "Verbindung umbenennen"
-
-#: src/ui/components/start_screen.rs:329
-msgid "Choose a new name for this connection."
-msgstr "Wählen Sie einen neuen Namen für diese Verbindung."
 
 #: src/ui/components/start_screen.rs:361
 msgid "Remove Connection"

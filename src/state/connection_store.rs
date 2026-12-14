@@ -1,4 +1,4 @@
-use crate::models::connection::SavedConnection;
+use crate::models::connection::{ConnectionColor, SavedConnection};
 use std::fs;
 use std::io;
 use std::path::PathBuf;
@@ -14,9 +14,16 @@ pub fn load_connections() -> Vec<SavedConnection> {
     connections
 }
 
-pub fn save_connection(connection: &SavedConnection) -> io::Result<Vec<SavedConnection>> {
+pub fn save_connection(
+    connection: &mut SavedConnection,
+    color_was_edited: bool,
+) -> io::Result<Vec<SavedConnection>> {
     update_connections(|connections| {
         if let Some(existing) = connections.iter_mut().find(|item| item.id == connection.id) {
+            if !color_was_edited {
+                connection.color = existing.color;
+            }
+
             *existing = connection.clone();
         } else {
             connections.push(connection.clone());
@@ -24,10 +31,15 @@ pub fn save_connection(connection: &SavedConnection) -> io::Result<Vec<SavedConn
     })
 }
 
-pub fn rename_connection(connection_id: &str, new_name: &str) -> io::Result<Vec<SavedConnection>> {
+pub fn update_connection_appearance(
+    connection_id: &str,
+    name: &str,
+    color: ConnectionColor,
+) -> io::Result<Vec<SavedConnection>> {
     update_connections(|connections| {
         if let Some(existing) = connections.iter_mut().find(|item| item.id == connection_id) {
-            existing.name = new_name.to_string();
+            existing.name = name.to_string();
+            existing.color = color;
         }
     })
 }

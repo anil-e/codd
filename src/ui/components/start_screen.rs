@@ -1,10 +1,12 @@
-use crate::models::connection::SavedConnection;
+use crate::models::connection::{ConnectionColor, SavedConnection};
 use crate::state::{connection_store, credential_store};
 use gettextrs::gettext;
 use libadwaita as adw;
 use libadwaita::prelude::*;
 use relm4::gtk;
 use relm4::prelude::*;
+
+use super::connection_color::{color_row, selected_color, set_icon_color};
 
 pub struct StartScreen {
     connections: Vec<SavedConnection>,
@@ -15,9 +17,13 @@ pub enum StartScreenMsg {
     SetConnections(Vec<SavedConnection>),
     NewConnection,
     OpenConnection(SavedConnection),
-    RequestRename(SavedConnection),
+    RequestEditAppearance(SavedConnection),
     RequestRemove(SavedConnection),
-    RenameConfirmed { id: String, name: String },
+    AppearanceConfirmed {
+        id: String,
+        name: String,
+        color: ConnectionColor,
+    },
     RemoveConfirmed(SavedConnection),
 }
 
@@ -135,21 +141,22 @@ impl Component for StartScreen {
                 let _ = sender.output(StartScreenOutput::OpenConnection(connection));
             }
 
-            StartScreenMsg::RequestRename(connection) => {
-                show_rename_dialog(root, &sender, &connection);
+            StartScreenMsg::RequestEditAppearance(connection) => {
+                show_edit_appearance_dialog(root, &sender, &connection);
             }
 
             StartScreenMsg::RequestRemove(connection) => {
                 show_remove_dialog(root, &sender, &connection);
             }
 
-            StartScreenMsg::RenameConfirmed { id, name } => {
+            StartScreenMsg::AppearanceConfirmed { id, name, color } => {
                 let name = name.trim();
+
                 if name.is_empty() {
                     return;
                 }
 
-                match connection_store::rename_connection(&id, name) {
+                match connection_store::update_connection_appearance(&id, name, color) {
                     Ok(connections) => {
                         self.connections.clone_from(&connections);
                         self.render(widgets, &sender);
@@ -158,7 +165,10 @@ impl Component for StartScreen {
                     Err(error) => {
                         show_error_toast(
                             root,
-                            format!("{}: {error}", gettext("Renaming the connection failed")),
+                            format!(
+                                "{}: {error}",
+                                gettext("Saving the connection appearance failed")
+                            ),
                         );
                     }
                 }
@@ -255,16 +265,18 @@ impl StartScreen {
                 .activatable(true)
                 .build();
 
-            row.add_prefix(
-                &gtk::Image::builder()
-                    .icon_name("network-server-symbolic")
-                    .css_classes(["dim-label"])
-                    .build(),
-            );
+            let icon = gtk::Image::from_icon_name("network-server-symbolic");
+            set_icon_color(&icon, connection.color);
 
-            let rename_button = gtk::Button::builder()
+            if connection.color == ConnectionColor::None {
+                icon.add_css_class("dim-label");
+            }
+
+            row.add_prefix(&icon);
+
+            let edit_button = gtk::Button::builder()
                 .icon_name("edit-symbolic")
-                .tooltip_text(gettext("Rename connection"))
+                .tooltip_text(gettext("Edit Name and Color"))
                 .css_classes(["flat"])
                 .valign(gtk::Align::Center)
                 .build();
@@ -275,10 +287,10 @@ impl StartScreen {
                 .valign(gtk::Align::Center)
                 .build();
 
-            let rename_target = connection.clone();
-            let rename_sender = sender.clone();
-            rename_button.connect_clicked(move |_| {
-                rename_sender.input(StartScreenMsg::RequestRename(rename_target.clone()));
+            let edit_target = connection.clone();
+            let edit_sender = sender.clone();
+            edit_button.connect_clicked(move |_| {
+                edit_sender.input(StartScreenMsg::RequestEditAppearance(edit_target.clone()));
             });
 
             let delete_target = connection.clone();
@@ -287,7 +299,7 @@ impl StartScreen {
                 delete_sender.input(StartScreenMsg::RequestRemove(delete_target.clone()));
             });
 
-            row.add_suffix(&rename_button);
+            row.add_suffix(&edit_button);
             row.add_suffix(&delete_button);
             row.add_suffix(
                 &gtk::Image::builder()
@@ -313,28 +325,41 @@ fn clear_list(list: &gtk::ListBox) {
     }
 }
 
-fn show_rename_dialog(
+fn show_edit_appearance_dialog(
     root: &adw::ToastOverlay,
     sender: &ComponentSender<StartScreen>,
     connection: &SavedConnection,
 ) {
-    let entry = gtk::Entry::builder()
+    let entry = adw::EntryRow::builder()
+        .title(gettext("Name"))
         .text(&connection.name)
         .activates_default(true)
-        .hexpand(true)
         .build();
 
+    let color = color_row(connection.color);
+    let group = adw::PreferencesGroup::new();
+    group.add(&entry);
+    group.add(&color);
+
     let dialog = adw::AlertDialog::builder()
-        .heading(gettext("Rename Connection"))
-        .body(gettext("Choose a new name for this connection."))
-        .extra_child(&entry)
+        .heading(gettext("Edit Name and Color"))
+        .extra_child(&group)
         .build();
-    dialog.add_responses(&[
-        ("cancel", &gettext("Cancel")),
-        ("rename", &gettext("Rename")),
-    ]);
-    dialog.set_default_response(Some("rename"));
-    dialog.set_response_appearance("rename", adw::ResponseAppearance::Suggested);
+
+    dialog.add_responses(&[("cancel", &gettext("Cancel")), ("save", &gettext("Save"))]);
+    dialog.set_default_response(Some("save"));
+    dialog.set_response_appearance("save", adw::ResponseAppearance::Suggested);
+    dialog.set_response_enabled("save", !entry.text().trim().is_empty());
+
+    entry.connect_changed({
+        let dialog = dialog.downgrade();
+
+        move |entry| {
+            if let Some(dialog) = dialog.upgrade() {
+                dialog.set_response_enabled("save", !entry.text().trim().is_empty());
+            }
+        }
+    });
 
     let sender = sender.clone();
     let id = connection.id.clone();
@@ -342,10 +367,11 @@ fn show_rename_dialog(
         root.root().as_ref(),
         None::<&gtk::gio::Cancellable>,
         move |response| {
-            if response == "rename" {
-                sender.input(StartScreenMsg::RenameConfirmed {
+            if response == "save" {
+                sender.input(StartScreenMsg::AppearanceConfirmed {
                     id,
                     name: entry.text().to_string(),
+                    color: selected_color(&color),
                 });
             }
         },

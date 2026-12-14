@@ -178,7 +178,7 @@ mod tests {
         pgpass_connection_url, validate_connect_target,
     };
     use crate::models::connection::{
-        ConnectionDetails, SavedConnection, SshAuthMethod, SshTunnelConfig,
+        ConnectionColor, ConnectionDetails, SavedConnection, SshAuthMethod, SshTunnelConfig,
     };
 
     #[test]
@@ -187,6 +187,7 @@ mod tests {
             saved: SavedConnection {
                 id: "pg-1".to_string(),
                 name: "Local".to_string(),
+                color: ConnectionColor::None,
                 host: "localhost".to_string(),
                 port: 5432,
                 database: "postgres".to_string(),
@@ -295,6 +296,7 @@ mod tests {
             saved: SavedConnection {
                 id: "pg-1".to_string(),
                 name: "Local".to_string(),
+                color: ConnectionColor::None,
                 host: "localhost".to_string(),
                 port: 5432,
                 database: "postgres".to_string(),

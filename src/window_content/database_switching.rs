@@ -160,6 +160,8 @@ impl WindowContent {
         };
 
         details.saved.database = database.clone();
+
+        let saved_connections = connection_store::save_connection(&mut details.saved, false);
         let connection = details.saved.clone();
         self.active_connection_details = Some(details);
         self.state.active_connection = Some(connection.clone());
@@ -167,6 +169,7 @@ impl WindowContent {
         self.database_selector
             .emit(DatabaseSelectorMsg::SetContext {
                 connection_title: connection.name.clone(),
+                connection_color: connection.color,
                 active_database: database,
                 databases: self
                     .databases_with_active_database(self.state.available_databases.clone()),
@@ -179,7 +182,7 @@ impl WindowContent {
         self.sidebar.emit(ObjectSidebarMsg::Loading);
         self.reload_schema(sender);
 
-        match connection_store::save_connection(&connection) {
+        match saved_connections {
             Ok(connections) => {
                 self.state.connections.clone_from(&connections);
                 self.start_screen

@@ -1,7 +1,7 @@
 use crate::db;
 use crate::db::postgres::PostgresConnection;
 use crate::models::connection::{
-    ConnectionDetails, ConnectionForm, SavedConnection, SshAuthMethod,
+    ConnectionColor, ConnectionDetails, ConnectionForm, SavedConnection, SshAuthMethod,
 };
 use crate::state::{connection_store, credential_store};
 use gettextrs::gettext;
@@ -10,6 +10,8 @@ use libadwaita::prelude::*;
 use relm4::gtk;
 use relm4::gtk::glib;
 use relm4::prelude::*;
+
+use super::connection_color::{color_row, selected_color};
 
 pub struct ConnectionDialogInit {
     pub parent_window: gtk::Window,
@@ -23,13 +25,14 @@ pub struct ConnectionDialog {
     saved_password_state: SavedPasswordState,
     credential_state: CredentialState,
     pending_trusted_host_key_save: bool,
-    persist_trusted_host_key_after_test: bool,
+    saved_color: Option<ConnectionColor>,
 }
 
 #[derive(Debug)]
 pub struct ConnectionDialogConnected {
     pub details: ConnectionDetails,
     pub connection: PostgresConnection,
+    pub color_was_edited: bool,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -50,6 +53,7 @@ enum CredentialState {
 #[derive(Debug)]
 pub enum ConnectionDialogMsg {
     NameChanged(String),
+    ColorChanged(ConnectionColor),
     HostChanged(String),
     PortChanged(String),
     DatabaseChanged(String),
@@ -155,6 +159,15 @@ impl Component for ConnectionDialog {
                                 set_sensitive: !model.is_busy,
                                 connect_changed[sender] => move |row| {
                                     sender.input(ConnectionDialogMsg::NameChanged(row.text().to_string()));
+                                },
+                            },
+
+                            #[local_ref]
+                            connection_color_row -> adw::ComboRow {
+                                #[watch]
+                                set_sensitive: !model.is_busy,
+                                connect_selected_notify[sender] => move |row| {
+                                    sender.input(ConnectionDialogMsg::ColorChanged(selected_color(row)));
                                 },
                             },
 
@@ -413,7 +426,7 @@ impl Component for ConnectionDialog {
         root.set_transient_for(Some(&init.parent_window));
 
         let model = ConnectionDialog {
-            persist_trusted_host_key_after_test: init.connection.is_some(),
+            saved_color: init.connection.as_ref().map(|connection| connection.color),
             form: init
                 .connection
                 .as_ref()
@@ -425,6 +438,8 @@ impl Component for ConnectionDialog {
             credential_state: CredentialState::Checking,
             pending_trusted_host_key_save: false,
         };
+
+        let connection_color_row = &color_row(model.form.color);
         let widgets = view_output!();
 
         sender.oneshot_command(async {
@@ -462,6 +477,7 @@ impl Component for ConnectionDialog {
     ) {
         match msg {
             ConnectionDialogMsg::NameChanged(value) => self.form.name = value,
+            ConnectionDialogMsg::ColorChanged(color) => self.form.color = color,
             ConnectionDialogMsg::HostChanged(value) => self.form.host = value,
             ConnectionDialogMsg::PortChanged(value) => self.form.port = value,
             ConnectionDialogMsg::DatabaseChanged(value) => self.form.database = value,
@@ -531,8 +547,12 @@ impl Component for ConnectionDialog {
 
                 self.ensure_form_id(&details);
                 self.is_busy = true;
+                let color_was_edited = self.saved_color != Some(details.saved.color);
+
                 sender.oneshot_command(async move {
-                    ConnectionDialogCommandOutput::ConnectFinished(connect(details).await)
+                    ConnectionDialogCommandOutput::ConnectFinished(
+                        connect(details, color_was_edited).await,
+                    )
                 });
             }
         }
@@ -712,15 +732,15 @@ impl ConnectionDialog {
 
         self.pending_trusted_host_key_save = false;
 
-        if !self.persist_trusted_host_key_after_test {
+        if self.saved_color.is_none() {
             return;
         }
 
-        let Ok(details) = self.form.validate() else {
+        let Ok(mut details) = self.form.validate() else {
             return;
         };
 
-        if let Err(error) = connection_store::save_connection(&details.saved) {
+        if let Err(error) = connection_store::save_connection(&mut details.saved, false) {
             show_error_dialog(
                 root,
                 &gettext("Saving the trusted SSH host key failed"),
@@ -775,6 +795,7 @@ async fn test_connection(details: ConnectionDetails) -> Result<(), ConnectionDia
 
 async fn connect(
     details: ConnectionDetails,
+    color_was_edited: bool,
 ) -> Result<Box<ConnectionDialogConnected>, ConnectionDialogError> {
     let details = details_with_saved_password(details).await?;
     let connection = db::postgres::connect(&details)
@@ -784,6 +805,7 @@ async fn connect(
     let connected = ConnectionDialogConnected {
         details,
         connection,
+        color_was_edited,
     };
 
     Ok(Box::new(connected))

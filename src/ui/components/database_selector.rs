@@ -1,8 +1,11 @@
+use crate::models::connection::ConnectionColor;
 use gettextrs::gettext;
 use libadwaita as adw;
 use libadwaita::prelude::*;
 use relm4::gtk;
 use relm4::prelude::*;
+
+use super::connection_color::set_icon_color;
 
 pub struct DatabaseSelector {
     connection_title: String,
@@ -16,6 +19,7 @@ pub struct DatabaseSelector {
 pub enum DatabaseSelectorMsg {
     SetContext {
         connection_title: String,
+        connection_color: ConnectionColor,
         active_database: String,
         databases: Vec<String>,
     },
@@ -57,6 +61,7 @@ impl Component for DatabaseSelector {
                     set_orientation: gtk::Orientation::Horizontal,
                     set_spacing: 8,
 
+                    #[name = "connection_icon"]
                     gtk::Image {
                         set_icon_name: Some("network-server-symbolic"),
                     },
@@ -177,12 +182,15 @@ impl Component for DatabaseSelector {
         match msg {
             DatabaseSelectorMsg::SetContext {
                 connection_title,
+                connection_color,
                 active_database,
                 databases,
             } => {
                 self.connection_title = connection_title;
                 self.active_database = active_database;
                 self.databases = databases;
+
+                set_icon_color(&widgets.connection_icon, connection_color);
                 self.search_text.clear();
                 widgets.search_entry.set_text("");
                 self.render_databases(widgets);

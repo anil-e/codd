@@ -1,3 +1,27 @@
+.connection-color {
+  color: oklab(from var(--connection-color) var(--standalone-color-oklab));
+}
+
+.connection-blue {
+  --connection-color: var(--accent-blue);
+}
+
+.connection-green {
+  --connection-color: var(--accent-green);
+}
+
+.connection-orange {
+  --connection-color: var(--accent-orange);
+}
+
+.connection-red {
+  --connection-color: var(--accent-red);
+}
+
+.connection-purple {
+  --connection-color: var(--accent-purple);
+}
+
 .query-cell {
   padding: 3px 6px;
   border-radius: 6px;

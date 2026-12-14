@@ -1,5 +1,6 @@
 pub mod cell_dialog;
 pub mod cell_style;
+mod connection_color;
 pub mod connection_dialog;
 pub mod csv_export_dialog;
 pub mod database_selector;

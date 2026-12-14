@@ -131,11 +131,13 @@ impl WindowContent {
             if let Some(updated) = updated {
                 if let Some(active_connection) = self.state.active_connection.as_mut() {
                     active_connection.name.clone_from(&updated.name);
+                    active_connection.color = updated.color;
                     active_connection.save_password = updated.save_password;
                 }
 
                 if let Some(details) = self.active_connection_details.as_mut() {
                     details.saved.name.clone_from(&updated.name);
+                    details.saved.color = updated.color;
                     details.saved.save_password = updated.save_password;
                 }
 
@@ -147,6 +149,7 @@ impl WindowContent {
                 self.database_selector
                     .emit(DatabaseSelectorMsg::SetContext {
                         connection_title: updated.name.clone(),
+                        connection_color: updated.color,
                         active_database,
                         databases: self
                             .databases_with_active_database(self.state.available_databases.clone()),

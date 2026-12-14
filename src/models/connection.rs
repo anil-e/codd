@@ -5,6 +5,8 @@ use serde::{Deserialize, Serialize};
 pub struct SavedConnection {
     pub id: String,
     pub name: String,
+    #[serde(default, skip_serializing_if = "ConnectionColor::is_none")]
+    pub color: ConnectionColor,
     pub host: String,
     pub port: u16,
     pub database: String,
@@ -19,6 +21,7 @@ pub struct SavedConnection {
 pub struct ConnectionForm {
     pub id: Option<String>,
     pub name: String,
+    pub color: ConnectionColor,
     pub host: String,
     pub port: String,
     pub database: String,
@@ -51,6 +54,25 @@ impl ConnectionDetails {
         details.saved.database = database.into();
 
         details
+    }
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum ConnectionColor {
+    Blue,
+    Green,
+    Orange,
+    Red,
+    Purple,
+    #[default]
+    #[serde(other)]
+    None,
+}
+
+impl ConnectionColor {
+    fn is_none(&self) -> bool {
+        *self == Self::None
     }
 }
 
@@ -93,6 +115,7 @@ impl Default for ConnectionForm {
         Self {
             id: None,
             name: String::new(),
+            color: ConnectionColor::None,
             host: "localhost".to_string(),
             port: "5432".to_string(),
             database: "postgres".to_string(),
@@ -120,6 +143,7 @@ impl ConnectionForm {
         Self {
             id: Some(connection.id.clone()),
             name: connection.name.clone(),
+            color: connection.color,
             host: connection.host.clone(),
             port: connection.port.to_string(),
             database: connection.database.clone(),
@@ -187,6 +211,7 @@ impl ConnectionForm {
             saved: SavedConnection {
                 id: self.id.clone().unwrap_or_else(connection_id),
                 name: name.to_string(),
+                color: self.color,
                 host: host.to_string(),
                 port,
                 database: database.to_string(),
@@ -249,7 +274,7 @@ fn connection_id() -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::{ConnectionForm, SavedConnection, SshAuthMethod, SshTunnelConfig};
+    use super::{ConnectionColor, ConnectionForm, SavedConnection, SshAuthMethod, SshTunnelConfig};
 
     #[test]
     fn saved_connection_defaults_save_password_for_legacy_json() {
@@ -266,7 +291,45 @@ mod tests {
         .expect("legacy connection json to deserialize");
 
         assert!(!connection.save_password);
+        assert_eq!(connection.color, ConnectionColor::None);
         assert!(connection.ssh_tunnel.is_none());
+    }
+
+    #[test]
+    fn connection_color_round_trips_through_the_form_and_storage() {
+        let connection = SavedConnection {
+            color: ConnectionColor::Purple,
+            ..saved_connection()
+        };
+
+        let mut form = ConnectionForm::from_saved(&connection);
+        let details = form.validate().expect("form to validate");
+        let json = serde_json::to_value(details.saved).expect("connection to serialize");
+
+        assert_eq!(json["color"], "purple");
+
+        let reloaded: SavedConnection =
+            serde_json::from_value(json).expect("connection to deserialize");
+
+        assert_eq!(reloaded, connection);
+
+        form.color = ConnectionColor::None;
+        let details = form.validate().expect("form to validate");
+        let json = serde_json::to_value(details.saved).expect("connection to serialize");
+
+        assert!(json.get("color").is_none());
+        assert_eq!(ConnectionForm::default().color, ConnectionColor::None);
+    }
+
+    #[test]
+    fn unrecognized_connection_color_does_not_prevent_loading_the_connection() {
+        let mut json = serde_json::to_value(saved_connection()).expect("connection to serialize");
+        json["color"] = "teal".into();
+
+        let connection: SavedConnection =
+            serde_json::from_value(json).expect("connection to deserialize");
+
+        assert_eq!(connection, saved_connection());
     }
 
     #[test]
@@ -455,6 +518,7 @@ mod tests {
         SavedConnection {
             id: "pg-1".to_string(),
             name: "Local".to_string(),
+            color: ConnectionColor::None,
             host: "localhost".to_string(),
             port: 5432,
             database: "postgres".to_string(),

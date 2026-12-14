@@ -2,14 +2,13 @@ use libadwaita as adw;
 use relm4::prelude::*;
 
 use super::{WindowContent, WindowContentMsg, WindowContentWidgets};
-use crate::db::postgres::PostgresConnection;
-use crate::models::connection::ConnectionDetails;
+use crate::ui::components::connection_dialog::ConnectionDialogConnected;
 
 #[derive(Default)]
 pub(super) struct PendingNavigation {
     pub disconnect_pending: bool,
     pub deferred_switch: Option<WindowContentMsg>,
-    pub deferred_connection: Option<(ConnectionDetails, PostgresConnection)>,
+    pub deferred_connection: Option<ConnectionDialogConnected>,
 }
 
 impl WindowContent {
@@ -30,8 +29,8 @@ impl WindowContent {
             return;
         }
 
-        if let Some((details, postgres)) = self.pending_navigation.deferred_connection.take() {
-            self.handle_connected(details, postgres, widgets, sender, root);
+        if let Some(connected) = self.pending_navigation.deferred_connection.take() {
+            self.handle_connected(connected, widgets, sender, root);
             return;
         }
 
