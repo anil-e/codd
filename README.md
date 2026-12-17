@@ -70,6 +70,17 @@ sudo pacman -S \
 cargo run
 ```
 
+## Connection Links
+
+Open a `codd://` link to prefill a new PostgreSQL connection. For example:
+
+```text
+codd://postgres@localhost:5433/db?name=Test%20Database
+```
+
+Only the host is required. The port defaults to `5432`, the database defaults to `postgres`,
+and the connection name defaults to the host.
+
 ## Build & Install
 
 ```bash
