@@ -32,6 +32,11 @@ The app started as a personal-use SQL editor: lightweight, native, focused, and 
 
 Codd is free and open source, independently developed in my spare time. If you enjoy using Codd, consider supporting its development on [Ko-fi](https://ko-fi.com/anilee) or [GitHub Sponsors](https://github.com/sponsors/anil-e).
 
+Sponsored by [Neon](https://neon.com/)
+
+<a href="https://neon.com/#gh-light-mode-only"><img src="images/neon-logo-light-color.svg#gh-light-mode-only" alt="Neon" width="120"></a>
+<a href="https://neon.com/#gh-dark-mode-only"><img src="images/neon-logo-dark-color.svg#gh-dark-mode-only" alt="Neon" width="120"></a>
+
 ## Translations
 
 <a href="https://hosted.weblate.org/engage/codd/"><img src="https://hosted.weblate.org/widget/codd/ui/multi-auto.svg" alt="Übersetzungsstatus"></a>
