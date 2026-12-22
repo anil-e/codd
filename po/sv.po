@@ -8,171 +8,175 @@ msgstr ""
 "Project-Id-Version: codd\n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: 2026-10-25 16:18+0100\n"
-"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"Last-Translator: Automatically generated\n"
-"Language-Team: none\n"
+"PO-Revision-Date: 2026-12-23 11:51+0000\n"
+"Last-Translator: Daniel Nylander "
+"<yeagersthlm2@users.noreply.hosted.weblate.org>\n"
+"Language-Team: Swedish <https://hosted.weblate.org/projects/codd/ui/sv/>\n"
 "Language: sv\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=n != 1;\n"
+"X-Generator: Weblate 2027.1.0.dev0\n"
 
 #: src/menus.rs:11
 msgid "_New Connection"
-msgstr ""
+msgstr "_Ny anslutning"
 
 #: src/menus.rs:26
 msgid "_Open SQL Files..."
-msgstr ""
+msgstr "Ö_ppna SQL-filer…"
 
 #: src/menus.rs:29
 msgid "_Save"
-msgstr ""
+msgstr "_Spara"
 
 #: src/menus.rs:30
 msgid "Save _As..."
-msgstr ""
+msgstr "Spara s_om…"
 
 #: src/menus.rs:41
 msgid "_New Window"
-msgstr ""
+msgstr "Nytt _fönster"
 
 #: src/menus.rs:47
 msgid "Compact Mode"
-msgstr ""
+msgstr "Kompakt läge"
 
 #: src/menus.rs:48
 msgid "_Keyboard Shortcuts"
-msgstr ""
+msgstr "_Kortkommandon"
 
 #: src/menus.rs:49
 msgid "_About Codd"
-msgstr ""
+msgstr "_Om Codd"
 
 #: src/menus.rs:50
 msgid "_Quit"
-msgstr ""
+msgstr "_Avsluta"
 
 #: src/window.rs:543
 msgid "translator-credits"
-msgstr ""
+msgstr "Daniel Nylander <po@danielnylander.se>"
 
 #: src/window.rs:545 data/io.github.anil_e.Codd.desktop.in:4
 #: data/io.github.anil_e.Codd.metainfo.xml.in:8
 msgid "Lightweight PostgreSQL client"
-msgstr ""
+msgstr "Lättviktig PostgreSQL-klient"
 
 #: src/window_content.rs:280 src/window_content.rs:347
 msgid "Main Menu"
-msgstr ""
+msgstr "Huvudmeny"
 
 #: src/window_content.rs:313
 msgid "Objects"
-msgstr ""
+msgstr "Objekt"
 
 #: src/window_content.rs:317
 msgid "Back to connections"
-msgstr ""
+msgstr "Tillbaka till anslutningarna"
 
 #: src/window_content.rs:324
 msgid "Refresh Objects"
-msgstr ""
+msgstr "Uppdatera objekt"
 
 #: src/window_content.rs:354
 msgid "New Query Tab"
-msgstr ""
+msgstr "Ny SQL-flik"
 
 #: src/window_content.rs:837 src/window_content.rs:1270
 #: src/window_content/database_switching.rs:74
 #: src/window_content/database_switching.rs:145
 msgid "Saving tabs failed"
-msgstr ""
+msgstr "Det gick inte att spara flikarna"
 
 #: src/window_content.rs:935
 msgid "Updating the saved password failed"
-msgstr ""
+msgstr "Det gick inte att uppdatera det sparade lösenordet"
 
 #: src/window_content.rs:988 src/ui/components/table_browser.rs:1277
 msgid "CSV exported."
-msgstr ""
+msgstr "CSV-filen exporterades."
 
 #: src/window_content.rs:1159
 msgid "Hide Objects"
-msgstr ""
+msgstr "Dölj objekt"
 
 #: src/window_content.rs:1160
 msgid "Show Objects"
-msgstr ""
+msgstr "Visa objekt"
 
 #: src/window_content.rs:1189
 msgid "Commit or discard pending table edits first."
-msgstr ""
+msgstr "Bekräfta eller kasta de väntande tabelländringarna först."
 
 #: src/window_content.rs:1260
 msgid "Waiting for the file operation before disconnecting."
-msgstr ""
+msgstr "Väntar på att filåtgärden ska slutföras innan frånkoppling."
 
 #: src/window_content.rs:1309 src/ui/components/sidebar.rs:153
 #: src/ui/components/sidebar.rs:407 src/ui/components/sidebar.rs:421
 msgid "No connection"
-msgstr ""
+msgstr "Ingen anslutning"
 
 #: src/window_content.rs:1389
 msgid "Connected to PostgreSQL."
-msgstr ""
+msgstr "Ansluten till PostgreSQL."
 
 #: src/window_content.rs:1402
 msgid "Connected, but saving the connection failed"
-msgstr ""
+msgstr "Ansluten, men det gick inte att spara anslutningen"
 
 #: src/window_content.rs:1491
 msgid ""
 "Some scratch tabs exceed the session recovery limits. Save them as SQL files "
 "before leaving this workspace."
 msgstr ""
+"Vissa tillfälliga flikar överskrider gränserna för sessionsåterställning. "
+"Spara dem som SQL-filer innan du lämnar arbetsytan."
 
 #: src/window_content.rs:1553
 msgid "Disabling saved password failed"
-msgstr ""
+msgstr "Det gick inte att inaktivera det sparade lösenordet"
 
 #: src/window_content.rs:1568
 msgid "Connect to PostgreSQL before exporting query results."
-msgstr ""
+msgstr "Anslut till PostgreSQL innan du exporterar frågeresultat."
 
 #: src/window_content.rs:1576
 msgid "Enter SQL before exporting query results."
-msgstr ""
+msgstr "Ange SQL innan du exporterar frågeresultat."
 
 #: src/window_content.rs:1620
 msgid "The query did not return rows."
-msgstr ""
+msgstr "Frågan returnerade inga rader."
 
 #: src/window_content.rs:1651
 msgid "Schema load failed"
-msgstr ""
+msgstr "Det gick inte att läsa in schemat"
 
 #: src/window_content.rs:1712
 msgid "Connect to PostgreSQL before generating a script."
-msgstr ""
+msgstr "Anslut till PostgreSQL innan du skapar ett skript."
 
 #: src/window_content.rs:1752
 msgid "Generating the table script failed"
-msgstr ""
+msgstr "Det gick inte att generera tabellskriptet"
 
 #: src/window_content.rs:1800 src/ui/components/table_browser.rs:1280
 msgid "Export failed"
-msgstr ""
+msgstr "Exporten misslyckades"
 
 #: src/window_content.rs:1805 src/window_content/documents/dialogs.rs:171
 #: src/window_content/structure_actions.rs:429 src/window_content/tabs.rs:94
 #: src/ui/components/connection_dialog.rs:966
 #: src/ui/components/table_browser.rs:1757
 msgid "Close"
-msgstr ""
+msgstr "Stäng"
 
 #: src/window_content.rs:1840
 msgid "CSV export runs queries in a read-only transaction."
-msgstr ""
+msgstr "CSV-exporten kör frågor i en skrivskyddad transaktion."
 
 #: src/window_content.rs:1842
 msgid ""
@@ -180,40 +184,45 @@ msgid ""
 "state, such as UPDATE, INSERT, DELETE, CREATE, COMMIT, or ROLLBACK, cannot "
 "be exported."
 msgstr ""
+"Använd en SELECT-fråga för export. Satser som skriver data eller ändrar "
+"transaktionstillstånd, till exempel UPDATE, INSERT, DELETE, CREATE, COMMIT "
+"eller ROLLBACK, kan inte exporteras."
 
 #: src/window_content.rs:1852
 msgid "CREATE script generated."
-msgstr ""
+msgstr "CREATE-skriptet skapades."
 
 #: src/window_content.rs:1853
 msgid "SELECT script generated."
-msgstr ""
+msgstr "SELECT-skriptet skapades."
 
 #: src/window_content.rs:1854
 msgid "INSERT script generated."
-msgstr ""
+msgstr "INSERT-skriptet skapades."
 
 #: src/window_content.rs:1855
 msgid "UPDATE script generated."
-msgstr ""
+msgstr "UPDATE-skriptet skapades."
 
 #: src/window_content.rs:1856
 msgid "DELETE script generated."
-msgstr ""
+msgstr "DELETE-skriptet skapades."
 
 #: src/window_content/closing.rs:202
 msgid ""
 "Wait for the current file or database operation to finish, then try closing "
 "again."
 msgstr ""
+"Vänta tills den pågående fil- eller databasåtgärden är klar och försök sedan "
+"stänga igen."
 
 #: src/window_content/closing.rs:292
 msgid "Save Changes?"
-msgstr ""
+msgstr "Spara ändringar?"
 
 #: src/window_content/closing.rs:296
 msgid "Unsaved changes will be lost if you discard them."
-msgstr ""
+msgstr "Osparade ändringar går förlorade om du kastar dem."
 
 #: src/window_content/closing.rs:300 src/window_content/documents/dialogs.rs:30
 #: src/window_content/documents/dialogs.rs:88
@@ -237,103 +246,105 @@ msgstr ""
 #: src/ui/components/table_browser/editing.rs:293
 #: src/ui/components/table_browser/insert_row.rs:272
 msgid "Cancel"
-msgstr ""
+msgstr "Avbryt"
 
 #: src/window_content/closing.rs:301 src/ui/components/table_browser.rs:483
 #: src/ui/components/table_browser/editing.rs:294
 msgid "Discard"
-msgstr ""
+msgstr "Kasta"
 
 #: src/window_content/closing.rs:302 src/window_content/documents/dialogs.rs:87
 #: src/window_content/tabs.rs:101 src/ui/components/csv_export_dialog.rs:90
 msgid "Save"
-msgstr ""
+msgstr "Spara"
 
 #: src/window_content/closing.rs:384 src/window_content/documents.rs:1240
 #: src/window_content/documents.rs:1298
 msgid "Saving Tabs Failed"
-msgstr ""
+msgstr "Det gick inte att spara flikarna"
 
 #: src/window_content/closing.rs:443
 msgid "Closing SQL Files Failed"
-msgstr ""
+msgstr "Det gick inte att stänga SQL-filerna"
 
 #: src/window_content/closing.rs:507
 msgid "Restoring SQL Recovery Failed"
-msgstr ""
+msgstr "Det gick inte att återställa SQL-sessionen"
 
 #: src/window_content/database_switching.rs:56
 msgid "Finish the file operation before switching databases."
-msgstr ""
+msgstr "Slutför filåtgärden innan du byter databas."
 
 #: src/window_content/database_switching.rs:66
 msgid "Connect to PostgreSQL before switching databases."
-msgstr ""
+msgstr "Anslut till PostgreSQL innan du byter databas."
 
 #: src/window_content/database_switching.rs:134
 msgid "Database switch failed"
-msgstr ""
+msgstr "Det gick inte att byta databas"
 
 #: src/window_content/database_switching.rs:192
 msgid "Saving the selected database failed"
-msgstr ""
+msgstr "Det gick inte att spara den valda databasen"
 
 #: src/window_content/database_switching.rs:233
 msgid "Migrating query history failed"
-msgstr ""
+msgstr "Det gick inte att flytta frågehistoriken"
 
 #: src/window_content/database_switching.rs:262
 msgid "Saving query history failed"
-msgstr ""
+msgstr "Det gick inte att spara frågehistoriken"
 
 #: src/window_content/database_switching.rs:285
 msgid "Clearing query history failed"
-msgstr ""
+msgstr "Det gick inte att rensa frågehistoriken"
 
 #: src/window_content/documents.rs:85
 msgid "Recovered Script (Save As Required)"
-msgstr ""
+msgstr "Återställt skript (måste sparas som)"
 
 #: src/window_content/documents.rs:98
 msgid "File changed on disk. Reload to read the latest version."
 msgstr ""
+"Filen har ändrats på disken. Läs in den igen för att hämta den senaste "
+"versionen."
 
 #: src/window_content/documents.rs:429
 msgid "Connect to PostgreSQL to open the queued SQL files."
-msgstr ""
+msgstr "Anslut till PostgreSQL för att öppna SQL-filerna i kön."
 
 #: src/window_content/documents.rs:1249
 msgid "Restoring SQL Files Failed"
-msgstr ""
+msgstr "Det gick inte att återställa SQL-filerna"
 
 #: src/window_content/documents.rs:1305
 #: src/window_content/documents/dialogs.rs:361
 msgid "Saving SQL Recovery Failed"
-msgstr ""
+msgstr "Det gick inte att spara SQL-återställningen"
 
 #: src/window_content/documents/dialogs.rs:26
 msgid "Open SQL Files"
-msgstr ""
+msgstr "Öppna SQL-filer"
 
 #: src/window_content/documents/dialogs.rs:29
 msgid "Open"
-msgstr ""
+msgstr "Öppna"
 
 #: src/window_content/documents/dialogs.rs:84
 msgid "Save SQL File"
-msgstr ""
+msgstr "Spara SQL-fil"
 
 #: src/window_content/documents/dialogs.rs:142
 msgid "SQL Files"
-msgstr ""
+msgstr "SQL-filer"
 
 #: src/window_content/documents/dialogs.rs:148
 msgid "All Files"
-msgstr ""
+msgstr "Alla filer"
 
 #: src/window_content/documents/dialogs.rs:182
 msgid "Some SQL Recovery Files Could Not Be Restored"
-msgstr ""
+msgstr "Vissa SQL-återställningsfiler kunde inte återställas"
 
 #: src/window_content/documents/dialogs.rs:190
 #, rust-format
@@ -344,122 +355,136 @@ msgid_plural ""
 "{count} recovery files could not be restored. Valid recovery files were "
 "processed normally, and the unreadable files were left untouched."
 msgstr[0] ""
+"Det gick inte att återställa en återställningsfil. Giltiga "
+"återställningsfiler behandlades som vanligt, och den oläsbara filen lämnades "
+"orörd."
 msgstr[1] ""
+"Det gick inte att återställa {count} återställningsfiler. Giltiga "
+"återställningsfiler behandlades som vanligt, och de oläsbara filerna "
+"lämnades orörda."
 
 #: src/window_content/documents/dialogs.rs:203
 msgid "See the application logs for the remaining recovery warnings."
-msgstr ""
+msgstr "Se programmets loggar för återstående återställningsvarningar."
 
 #: src/window_content/documents/dialogs.rs:218
 msgid "Reload SQL File?"
-msgstr ""
+msgstr "Läs in SQL-filen igen?"
 
 #: src/window_content/documents/dialogs.rs:220
 msgid "Reloading discards your unsaved changes and cannot be undone."
 msgstr ""
+"Om du läser in filen igen kastas dina osparade ändringar. Det går inte att "
+"ångra."
 
 #: src/window_content/documents/dialogs.rs:225 src/window_content/tabs.rs:103
 #: src/ui/components/editor.rs:422
 msgid "Reload"
-msgstr ""
+msgstr "Läs in igen"
 
 #: src/window_content/documents/dialogs.rs:252
 msgid "Opening SQL File Failed"
-msgstr ""
+msgstr "Det gick inte att öppna SQL-filen"
 
 #: src/window_content/documents/dialogs.rs:255
 #: src/window_content/documents/dialogs.rs:369
 msgid "Retry"
-msgstr ""
+msgstr "Försök igen"
 
 #: src/window_content/documents/dialogs.rs:281
 msgid "Saving SQL File Failed"
-msgstr ""
+msgstr "Det gick inte att spara SQL-filen"
 
 #: src/window_content/documents/dialogs.rs:284
 msgid "Check the file permissions or use Save As to choose another location."
-msgstr ""
+msgstr "Kontrollera filbehörigheterna eller välj en annan plats med Spara som."
 
 #: src/window_content/documents/dialogs.rs:289
 #: src/window_content/documents/dialogs.rs:316 src/window_content/tabs.rs:102
 #: src/ui/components/editor.rs:424
 msgid "Save As"
-msgstr ""
+msgstr "Spara som"
 
 #: src/window_content/documents/dialogs.rs:311
 msgid "File Changed on Disk"
-msgstr ""
+msgstr "Filen har ändrats på disken"
 
 #: src/window_content/documents/dialogs.rs:312
 msgid ""
 "The file was changed, deleted, or cannot be verified. Save a copy, or "
 "explicitly replace the latest verified version."
 msgstr ""
+"Filen har ändrats, tagits bort eller kan inte verifieras. Spara en kopia "
+"eller ersätt uttryckligen den senaste verifierade versionen."
 
 #: src/window_content/documents/dialogs.rs:321
 msgid "Overwrite"
-msgstr ""
+msgstr "Skriv över"
 
 #: src/window_content/documents/dialogs.rs:325
 msgid "Recreate File"
-msgstr ""
+msgstr "Återskapa fil"
 
 #: src/window_content/documents/dialogs.rs:364
 msgid ""
 "The file was saved, but newer edits cannot be recovered after a crash. Retry "
 "before removing the scratch-session backup."
 msgstr ""
+"Filen sparades, men nyare ändringar kan inte återställas efter en krasch. "
+"Försök igen innan du tar bort säkerhetskopian av den tillfälliga sessionen."
 
 #: src/window_content/documents/dialogs.rs:368
 msgid "Keep Editing Without Recovery"
-msgstr ""
+msgstr "Fortsätt redigera utan återställning"
 
 #: src/window_content/object_actions.rs:88
 msgid "Choose a new name for this database object."
-msgstr ""
+msgstr "Välj ett nytt namn för det här databasobjektet."
 
 #: src/window_content/object_actions.rs:94
 #: src/window_content/object_actions.rs:412
 #: src/window_content/structure_actions.rs:89
 #: src/ui/components/start_screen.rs:334
 msgid "Rename"
-msgstr ""
+msgstr "Byt namn"
 
 #: src/window_content/object_actions.rs:180
 msgid "Restart identity"
-msgstr ""
+msgstr "Starta om identitetsvärden"
 
 #: src/window_content/object_actions.rs:182
 msgid "Reset sequences owned by columns of the truncated table."
-msgstr ""
+msgstr "Återställ sekvenser som ägs av kolumner i den tömda tabellen."
 
 #: src/window_content/object_actions.rs:187
 msgid "Cascade"
-msgstr ""
+msgstr "CASCADE"
 
 #: src/window_content/object_actions.rs:189
 msgid "Also truncate tables that have foreign-key references to this table."
 msgstr ""
+"Töm även tabeller som har främmande nycklar som refererar till den här "
+"tabellen."
 
 #: src/window_content/object_actions.rs:381
 msgid "Rename Table"
-msgstr ""
+msgstr "Byt namn på tabell"
 
 #: src/window_content/object_actions.rs:382
 msgid "Rename View"
-msgstr ""
+msgstr "Byt namn på vy"
 
 #: src/window_content/object_actions.rs:384
 msgid "Truncate Table"
-msgstr ""
+msgstr "Töm tabell"
 
 #: src/window_content/object_actions.rs:386
 msgid "Delete Table"
-msgstr ""
+msgstr "Ta bort tabell"
 
 #: src/window_content/object_actions.rs:387
 msgid "Delete View"
-msgstr ""
+msgstr "Ta bort vy"
 
 #: src/window_content/object_actions.rs:395
 #, rust-format
@@ -467,6 +492,8 @@ msgid ""
 "Remove all rows from {table}?\n"
 "This cannot be undone."
 msgstr ""
+"Ta bort alla rader från {table}?\n"
+"Det går inte att ångra."
 
 #: src/window_content/object_actions.rs:400
 #, rust-format
@@ -474,6 +501,8 @@ msgid ""
 "Delete table {name}?\n"
 "This cannot be undone."
 msgstr ""
+"Ta bort tabellen {name}?\n"
+"Det går inte att ångra."
 
 #: src/window_content/object_actions.rs:402
 #, rust-format
@@ -481,942 +510,954 @@ msgid ""
 "Delete view {name}?\n"
 "This cannot be undone."
 msgstr ""
+"Ta bort vyn {name}?\n"
+"Det går inte att ångra."
 
 #: src/window_content/object_actions.rs:413
 msgid "Truncate"
-msgstr ""
+msgstr "Töm"
 
 #: src/window_content/object_actions.rs:414
 #: src/ui/components/table_browser/delete_row.rs:32
 msgid "Delete"
-msgstr ""
+msgstr "Ta bort"
 
 #: src/window_content/object_actions.rs:420
 msgid "Database object renamed."
-msgstr ""
+msgstr "Databasobjektet har bytt namn."
 
 #: src/window_content/object_actions.rs:422
 #, rust-format
 msgid "Table truncated: {table}"
-msgstr ""
+msgstr "Tabellen tömdes: {table}"
 
 #: src/window_content/object_actions.rs:424
 msgid "Database object deleted."
-msgstr ""
+msgstr "Databasobjektet har tagits bort."
 
 #: src/window_content/object_actions.rs:430
 #: src/window_content/structure_actions.rs:404
 msgid "Renaming failed"
-msgstr ""
+msgstr "Det gick inte att byta namn"
 
 #: src/window_content/object_actions.rs:431
 msgid "Truncating failed"
-msgstr ""
+msgstr "Det gick inte att tömma"
 
 #: src/window_content/object_actions.rs:432
 msgid "Deleting failed"
-msgstr ""
+msgstr "Det gick inte att ta bort"
 
 #: src/window_content/object_actions.rs:451
 #: src/window_content/structure_actions.rs:301
 msgid "Enter a valid object name."
-msgstr ""
+msgstr "Ange ett giltigt objektnamn."
 
 #: src/window_content/query_execution.rs:58
 msgid "Row limit reached. Query execution stopped."
-msgstr ""
+msgstr "Radgränsen nåddes. Frågekörningen avbröts."
 
 #: src/window_content/query_execution.rs:67 src/ui/components/results.rs:417
 msgid "Query failed"
-msgstr ""
+msgstr "Frågan misslyckades"
 
 #: src/window_content/query_execution.rs:109
 msgid "A query is already running."
-msgstr ""
+msgstr "En fråga körs redan."
 
 #: src/window_content/query_execution.rs:115
 msgid "Connect to PostgreSQL before running a query."
-msgstr ""
+msgstr "Anslut till PostgreSQL innan du kör en fråga."
 
 #: src/window_content/query_execution.rs:123
 msgid "Enter SQL before running a query."
-msgstr ""
+msgstr "Ange SQL innan du kör en fråga."
 
 #: src/window_content/structure_actions.rs:83
 msgid "Choose a new name for this structure item."
-msgstr ""
+msgstr "Välj ett nytt namn för det här strukturobjektet."
 
 #: src/window_content/structure_actions.rs:145
 msgid "Drop"
-msgstr ""
+msgstr "Ta bort"
 
 #: src/window_content/structure_actions.rs:339
 msgid "Rename column"
-msgstr ""
+msgstr "Byt namn på kolumn"
 
 #: src/window_content/structure_actions.rs:340
 msgid "Rename index"
-msgstr ""
+msgstr "Byt namn på index"
 
 #: src/window_content/structure_actions.rs:341
 msgid "Rename constraint"
-msgstr ""
+msgstr "Byt namn på begränsning"
 
 #: src/window_content/structure_actions.rs:342
 msgid "Rename foreign key"
-msgstr ""
+msgstr "Byt namn på främmande nyckel"
 
 #: src/window_content/structure_actions.rs:343
 msgid "Rename trigger"
-msgstr ""
+msgstr "Byt namn på trigger"
 
 #: src/window_content/structure_actions.rs:349
 msgid "Drop column"
-msgstr ""
+msgstr "Ta bort kolumn"
 
 #: src/window_content/structure_actions.rs:350
 msgid "Drop index"
-msgstr ""
+msgstr "Ta bort index"
 
 #: src/window_content/structure_actions.rs:351
 msgid "Drop constraint"
-msgstr ""
+msgstr "Ta bort begränsning"
 
 #: src/window_content/structure_actions.rs:352
 msgid "Drop foreign key"
-msgstr ""
+msgstr "Ta bort främmande nyckel"
 
 #: src/window_content/structure_actions.rs:353
 msgid "Drop trigger"
-msgstr ""
+msgstr "Ta bort trigger"
 
 #: src/window_content/structure_actions.rs:359
 #, rust-format
 msgid "Drop column {name} from table {table}?"
-msgstr ""
+msgstr "Ta bort kolumnen {name} från tabellen {table}?"
 
 #: src/window_content/structure_actions.rs:360
 #, rust-format
 msgid "Drop index {name} from table {table}?"
-msgstr ""
+msgstr "Ta bort indexet {name} från tabellen {table}?"
 
 #: src/window_content/structure_actions.rs:361
 #, rust-format
 msgid "Drop constraint {name} from table {table}?"
-msgstr ""
+msgstr "Ta bort begränsningen {name} från tabellen {table}?"
 
 #: src/window_content/structure_actions.rs:362
 #, rust-format
 msgid "Drop foreign key {name} from table {table}?"
-msgstr ""
+msgstr "Ta bort den främmande nyckeln {name} från tabellen {table}?"
 
 #: src/window_content/structure_actions.rs:363
 #, rust-format
 msgid "Drop trigger {name} from table {table}?"
-msgstr ""
+msgstr "Ta bort triggern {name} från tabellen {table}?"
 
 #: src/window_content/structure_actions.rs:374
 msgid "Column renamed."
-msgstr ""
+msgstr "Kolumnen har bytt namn."
 
 #: src/window_content/structure_actions.rs:375
 msgid "Index renamed."
-msgstr ""
+msgstr "Indexet har bytt namn."
 
 #: src/window_content/structure_actions.rs:376
 msgid "Constraint renamed."
-msgstr ""
+msgstr "Begränsningen har bytt namn."
 
 #: src/window_content/structure_actions.rs:377
 msgid "Foreign key renamed."
-msgstr ""
+msgstr "Den främmande nyckeln har bytt namn."
 
 #: src/window_content/structure_actions.rs:378
 msgid "Trigger renamed."
-msgstr ""
+msgstr "Triggern har bytt namn."
 
 #: src/window_content/structure_actions.rs:383
 msgid "Column dropped with CASCADE."
-msgstr ""
+msgstr "Kolumnen togs bort med CASCADE."
 
 #: src/window_content/structure_actions.rs:384
 msgid "Index dropped with CASCADE."
-msgstr ""
+msgstr "Indexet togs bort med CASCADE."
 
 #: src/window_content/structure_actions.rs:385
 msgid "Constraint dropped with CASCADE."
-msgstr ""
+msgstr "Begränsningen togs bort med CASCADE."
 
 #: src/window_content/structure_actions.rs:386
 msgid "Foreign key dropped with CASCADE."
-msgstr ""
+msgstr "Den främmande nyckeln togs bort med CASCADE."
 
 #: src/window_content/structure_actions.rs:387
 msgid "Trigger dropped with CASCADE."
-msgstr ""
+msgstr "Triggern togs bort med CASCADE."
 
 #: src/window_content/structure_actions.rs:392
 msgid "Column dropped."
-msgstr ""
+msgstr "Kolumnen togs bort."
 
 #: src/window_content/structure_actions.rs:393
 msgid "Index dropped."
-msgstr ""
+msgstr "Indexet togs bort."
 
 #: src/window_content/structure_actions.rs:394
 msgid "Constraint dropped."
-msgstr ""
+msgstr "Begränsningen togs bort."
 
 #: src/window_content/structure_actions.rs:395
 msgid "Foreign key dropped."
-msgstr ""
+msgstr "Den främmande nyckeln togs bort."
 
 #: src/window_content/structure_actions.rs:396
 msgid "Trigger dropped."
-msgstr ""
+msgstr "Triggern togs bort."
 
 #: src/window_content/structure_actions.rs:407
 msgid "Dropping with CASCADE failed"
-msgstr ""
+msgstr "Det gick inte att ta bort med CASCADE"
 
 #: src/window_content/structure_actions.rs:409
 msgid "Dropping failed"
-msgstr ""
+msgstr "Det gick inte att ta bort"
 
 #: src/window_content/structure_actions.rs:432
 msgid "Drop with CASCADE"
-msgstr ""
+msgstr "Ta bort med CASCADE"
 
 #: src/window_content/structure_actions.rs:471
 msgid ""
 "This may also drop dependent views, constraints, indexes, or other database "
 "objects. This cannot be undone."
 msgstr ""
+"Det här kan även ta bort beroende vyer, begränsningar, index eller andra "
+"databasobjekt. Det går inte att ångra."
 
 #: src/window_content/tabs.rs:90 src/ui/components/sidebar.rs:535
 msgid "Open in New Tab"
-msgstr ""
+msgstr "Öppna i ny flik"
 
 #: src/window_content/tabs.rs:96
 msgid "Close Other Tabs"
-msgstr ""
+msgstr "Stäng övriga flikar"
 
 #: src/window_content/tabs.rs:100
 msgid "Close All"
-msgstr ""
+msgstr "Stäng alla"
 
 #: src/window_content/tabs.rs:549
 msgid ""
 "This recovered script has no writable file target. Use Save As to keep it."
 msgstr ""
+"Det återställda skriptet saknar en skrivbar filplats. Använd Spara som om du "
+"vill behålla det."
 
 #: src/window_content/tabs.rs:553
 msgid ""
 "The file changed on disk or is unavailable. Reload to read the latest "
 "version."
 msgstr ""
+"Filen har ändrats på disken eller är inte tillgänglig. Läs in den igen för "
+"att hämta den senaste versionen."
 
 #: src/window_content/tabs.rs:753 src/models/completion.rs:423
 #: src/ui/components/table_browser.rs:1634 src/ui/components/table_view.rs:665
 #: src/ui/components/table_view.rs:686
 msgid "Table"
-msgstr ""
+msgstr "Tabell"
 
 #: src/window_content/tabs.rs:754
 msgid "Select the tab to load this table."
-msgstr ""
+msgstr "Välj fliken för att läsa in den här tabellen."
 
 #: src/window_content/tabs.rs:1080
 msgid "Query"
-msgstr ""
+msgstr "Fråga"
 
 #: src/models/connection.rs:84 src/ui/components/connection_dialog.rs:203
 msgid "Password"
-msgstr ""
+msgstr "Lösenord"
 
 #: src/models/connection.rs:85
 msgid "Private Key"
-msgstr ""
+msgstr "Privat nyckel"
 
 #: src/models/connection.rs:86
 msgid "SSH Agent"
-msgstr ""
+msgstr "SSH-agent"
 
 #: src/models/connection.rs:161
 msgid "Connection name is required."
-msgstr ""
+msgstr "Ett anslutningsnamn krävs."
 
 #: src/models/connection.rs:165
 msgid "Host is required."
-msgstr ""
+msgstr "En värd krävs."
 
 #: src/models/connection.rs:170
 msgid "Port must be a number between 1 and 65535."
-msgstr ""
+msgstr "Porten måste vara ett tal mellan 1 och 65535."
 
 #: src/models/connection.rs:173
 msgid "Default database is required."
-msgstr ""
+msgstr "En standarddatabas krävs."
 
 #: src/models/connection.rs:177
 msgid "Username is required."
-msgstr ""
+msgstr "Ett användarnamn krävs."
 
 #: src/models/connection.rs:210
 msgid "SSH host is required."
-msgstr ""
+msgstr "En SSH-värd krävs."
 
 #: src/models/connection.rs:215
 msgid "SSH port must be a number between 1 and 65535."
-msgstr ""
+msgstr "SSH-porten måste vara ett tal mellan 1 och 65535."
 
 #: src/models/connection.rs:218
 msgid "SSH username is required."
-msgstr ""
+msgstr "Ett SSH-användarnamn krävs."
 
 #: src/models/connection.rs:222
 msgid "Private key file is required."
-msgstr ""
+msgstr "En fil med privat nyckel krävs."
 
 #: src/models/completion.rs:119 src/models/completion.rs:244
 #: src/models/completion.rs:421 src/models/completion.rs:434
 msgid "Kind"
-msgstr ""
+msgstr "Typ"
 
 #: src/models/completion.rs:121
 msgid "Signature"
-msgstr ""
+msgstr "Signatur"
 
 #: src/models/completion.rs:167
 msgid "keyword"
-msgstr ""
+msgstr "nyckelord"
 
 #: src/models/completion.rs:168
 msgid "function"
-msgstr ""
+msgstr "funktion"
 
 #: src/models/completion.rs:169
 msgid "schema"
-msgstr ""
+msgstr "schema"
 
 #: src/models/completion.rs:170
 msgid "table"
-msgstr ""
+msgstr "tabell"
 
 #: src/models/completion.rs:171
 msgid "view"
-msgstr ""
+msgstr "vy"
 
 #: src/models/completion.rs:172
 msgid "materialized view"
-msgstr ""
+msgstr "materialiserad vy"
 
 #: src/models/completion.rs:173
 msgid "column"
-msgstr ""
+msgstr "kolumn"
 
 #: src/models/completion.rs:426
 #: src/ui/components/table_browser/cell_editor.rs:32
 #: src/ui/components/table_structure/columns.rs:59
 msgid "Type"
-msgstr ""
+msgstr "Typ"
 
 #: src/models/completion.rs:436
 msgid "Schema"
-msgstr ""
+msgstr "Schema"
 
 #: src/models/completion.rs:438 src/ui/components/connection_dialog.rs:152
 #: src/ui/components/table_structure/columns.rs:50
 msgid "Name"
-msgstr ""
+msgstr "Namn"
 
 #: src/ui/components/connection_dialog.rs:102
 msgid "SSH host key is not trusted yet. Fingerprint:"
-msgstr ""
+msgstr "SSH-värdens nyckel är inte betrodd ännu. Fingeravtryck:"
 
 #: src/ui/components/connection_dialog.rs:117
 #: src/ui/components/connection_dialog.rs:132
 msgid "PostgreSQL Connection"
-msgstr ""
+msgstr "PostgreSQL-anslutning"
 
 #: src/ui/components/connection_dialog.rs:149
 msgid "Connection"
-msgstr ""
+msgstr "Anslutning"
 
 #: src/ui/components/connection_dialog.rs:162
 msgid "Host"
-msgstr ""
+msgstr "Värd"
 
 #: src/ui/components/connection_dialog.rs:172
 msgid "Port"
-msgstr ""
+msgstr "Port"
 
 #: src/ui/components/connection_dialog.rs:183
 msgid "Default Database"
-msgstr ""
+msgstr "Standarddatabas"
 
 #: src/ui/components/connection_dialog.rs:193
 msgid "Username"
-msgstr ""
+msgstr "Användarnamn"
 
 #: src/ui/components/connection_dialog.rs:238
 msgid "Save Password"
-msgstr ""
+msgstr "Spara lösenord"
 
 #: src/ui/components/connection_dialog.rs:252
 msgid "SSH Tunnel"
-msgstr ""
+msgstr "SSH-tunnel"
 
 #: src/ui/components/connection_dialog.rs:255
 msgid "Use SSH Tunnel"
-msgstr ""
+msgstr "Använd SSH-tunnel"
 
 #: src/ui/components/connection_dialog.rs:266
 msgid "SSH Host"
-msgstr ""
+msgstr "SSH-värd"
 
 #: src/ui/components/connection_dialog.rs:278
 msgid "SSH Port"
-msgstr ""
+msgstr "SSH-port"
 
 #: src/ui/components/connection_dialog.rs:291
 msgid "SSH Username"
-msgstr ""
+msgstr "SSH-användarnamn"
 
 #: src/ui/components/connection_dialog.rs:303
 msgid "Authentication"
-msgstr ""
+msgstr "Autentisering"
 
 #: src/ui/components/connection_dialog.rs:317
 msgid "SSH Password"
-msgstr ""
+msgstr "SSH-lösenord"
 
 #: src/ui/components/connection_dialog.rs:329
 msgid "Private Key File"
-msgstr ""
+msgstr "Fil med privat nyckel"
 
 #: src/ui/components/connection_dialog.rs:338
 msgid "Choose..."
-msgstr ""
+msgstr "Välj…"
 
 #: src/ui/components/connection_dialog.rs:347
 msgid "Key Passphrase"
-msgstr ""
+msgstr "Lösenfras för nyckel"
 
 #: src/ui/components/connection_dialog.rs:359
 msgid "Save SSH Secret"
-msgstr ""
+msgstr "Spara SSH-hemlighet"
 
 #: src/ui/components/connection_dialog.rs:387
 msgid "Test Connection"
-msgstr ""
+msgstr "Testa anslutning"
 
 #: src/ui/components/connection_dialog.rs:394
 msgid "Connect"
-msgstr ""
+msgstr "Anslut"
 
 #: src/ui/components/connection_dialog.rs:572
 #: src/ui/components/connection_dialog.rs:802
 msgid "Reading the saved password failed"
-msgstr ""
+msgstr "Det gick inte att läsa det sparade lösenordet"
 
 #: src/ui/components/connection_dialog.rs:579
 msgid "Connection test succeeded."
-msgstr ""
+msgstr "Anslutningstestet lyckades."
 
 #: src/ui/components/connection_dialog.rs:593
 msgid "Connection test failed"
-msgstr ""
+msgstr "Anslutningstestet misslyckades"
 
 #: src/ui/components/connection_dialog.rs:612
 msgid "Connection failed"
-msgstr ""
+msgstr "Anslutningen misslyckades"
 
 #: src/ui/components/connection_dialog.rs:650
 #: src/ui/components/connection_dialog.rs:734
 msgid "Checking password storage availability."
-msgstr ""
+msgstr "Kontrollerar om lösenordslagring är tillgänglig."
 
 #: src/ui/components/connection_dialog.rs:651
 msgid "Store this password in Keyring."
-msgstr ""
+msgstr "Lagra lösenordet i Nyckelring."
 
 #: src/ui/components/connection_dialog.rs:652
 #: src/ui/components/connection_dialog.rs:738
 msgid "Password storage is not available."
-msgstr ""
+msgstr "Lösenordslagring är inte tillgänglig."
 
 #: src/ui/components/connection_dialog.rs:669
 msgid "Saved in Keyring. Enter a new password to replace it."
-msgstr ""
+msgstr "Sparat i Nyckelring. Ange ett nytt lösenord för att ersätta det."
 
 #: src/ui/components/connection_dialog.rs:672
 msgid "No saved password was found. Enter a password to save it."
-msgstr ""
+msgstr "Inget sparat lösenord hittades. Ange ett lösenord om du vill spara det."
 
 #: src/ui/components/connection_dialog.rs:702
 msgid "No private key selected."
-msgstr ""
+msgstr "Ingen privat nyckel har valts."
 
 #: src/ui/components/connection_dialog.rs:726
 msgid "Saving the trusted SSH host key failed"
-msgstr ""
+msgstr "Det gick inte att spara den betrodda SSH-värdnyckeln"
 
 #: src/ui/components/connection_dialog.rs:736
 msgid "Store the SSH password or key passphrase in Keyring."
-msgstr ""
+msgstr "Lagra SSH-lösenordet eller nyckelns lösenfras i Nyckelring."
 
 #: src/ui/components/connection_dialog.rs:822
 #: src/ui/components/connection_dialog.rs:836
 msgid "Reading the saved SSH secret failed"
-msgstr ""
+msgstr "Det gick inte att läsa den sparade SSH-hemligheten"
 
 #: src/ui/components/connection_dialog.rs:873
 msgid ""
 "This SSH host key has not been seen before. Trust it for this connection?"
 msgstr ""
+"Den här SSH-värdnyckeln har inte påträffats tidigare. Vill du lita på den "
+"för den här anslutningen?"
 
 #: src/ui/components/connection_dialog.rs:877
 msgid "Trust SSH Host Key?"
-msgstr ""
+msgstr "Lita på SSH-värdnyckeln?"
 
 #: src/ui/components/connection_dialog.rs:883
 msgid "Trust"
-msgstr ""
+msgstr "Lita på"
 
 #: src/ui/components/connection_dialog.rs:913
 msgid "Select Private Key"
-msgstr ""
+msgstr "Välj privat nyckel"
 
 #: src/ui/components/connection_dialog.rs:916
 msgid "Select"
-msgstr ""
+msgstr "Välj"
 
 #: src/ui/components/connection_dialog.rs:961
 msgid "PostgreSQL returned the following error:"
-msgstr ""
+msgstr "PostgreSQL returnerade följande fel:"
 
 #: src/ui/components/csv_export_dialog.rs:17
 msgid "Comma"
-msgstr ""
+msgstr "Komma"
 
 #: src/ui/components/csv_export_dialog.rs:17
 msgid "Semicolon"
-msgstr ""
+msgstr "Semikolon"
 
 #: src/ui/components/csv_export_dialog.rs:17
 msgid "Tab"
-msgstr ""
+msgstr "Tabulator"
 
 #: src/ui/components/csv_export_dialog.rs:19
 msgid "Delimiter"
-msgstr ""
+msgstr "Avgränsare"
 
 #: src/ui/components/csv_export_dialog.rs:36 src/ui/components/results.rs:188
 msgid "Row limit"
-msgstr ""
+msgstr "Radgräns"
 
 #: src/ui/components/csv_export_dialog.rs:47 src/ui/components/results.rs:217
 #: src/ui/components/table_browser.rs:369 src/ui/components/table_view.rs:204
 msgid "Export CSV"
-msgstr ""
+msgstr "Exportera CSV"
 
 #: src/ui/components/csv_export_dialog.rs:49
 msgid "Choose how many rows to export and which delimiter to use."
 msgstr ""
+"Välj hur många rader som ska exporteras och vilken avgränsare som ska "
+"användas."
 
 #: src/ui/components/csv_export_dialog.rs:56 src/ui/components/results.rs:221
 #: src/ui/components/table_browser.rs:373
 msgid "Export"
-msgstr ""
+msgstr "Exportera"
 
 #: src/ui/components/csv_export_dialog.rs:87
 msgid "Save CSV"
-msgstr ""
+msgstr "Spara CSV"
 
 #: src/ui/components/csv_export_dialog.rs:98
 msgid "CSV Files"
-msgstr ""
+msgstr "CSV-filer"
 
 #: src/ui/components/cell_dialog.rs:29 src/ui/components/cell_dialog.rs:41
 msgid "Cell value"
-msgstr ""
+msgstr "Cellvärde"
 
 #: src/ui/components/database_selector.rs:45
 #: data/io.github.anil_e.Codd.desktop.in:3
 #: data/io.github.anil_e.Codd.metainfo.xml.in:7
 msgid "Codd"
-msgstr ""
+msgstr "Codd"
 
 #: src/ui/components/database_selector.rs:50
 msgid "Switch database"
-msgstr ""
+msgstr "Byt databas"
 
 #: src/ui/components/database_selector.rs:103
 msgid "Refresh Databases"
-msgstr ""
+msgstr "Uppdatera databaser"
 
 #: src/ui/components/database_selector.rs:113
 msgid "Search databases"
-msgstr ""
+msgstr "Sök i databaser"
 
 #: src/ui/components/database_selector.rs:138
 msgid "No databases match your search."
-msgstr ""
+msgstr "Inga databaser matchar sökningen."
 
 #: src/ui/components/database_selector.rs:237
 #: src/ui/components/table_browser.rs:1651
 msgid "Loading..."
-msgstr ""
+msgstr "Läser in…"
 
 #: src/ui/components/start_screen.rs:46
 msgid "Welcome to Codd"
-msgstr ""
+msgstr "Välkommen till Codd"
 
 #: src/ui/components/start_screen.rs:47
 msgid "Add a PostgreSQL connection to get started"
-msgstr ""
+msgstr "Lägg till en PostgreSQL-anslutning för att komma igång"
 
 #: src/ui/components/start_screen.rs:51 src/ui/components/start_screen.rs:85
 msgid "Add Connection..."
-msgstr ""
+msgstr "Lägg till anslutning..."
 
 #: src/ui/components/start_screen.rs:77
 msgid "Connections"
-msgstr ""
+msgstr "Anslutningar"
 
 #: src/ui/components/start_screen.rs:161
 msgid "Renaming the connection failed"
-msgstr ""
+msgstr "Det gick inte att byta namn på anslutningen"
 
 #: src/ui/components/start_screen.rs:199
 msgid "Removing the connection failed"
-msgstr ""
+msgstr "Det gick inte att ta bort anslutningen"
 
 #: src/ui/components/start_screen.rs:220
 msgid "Removing the saved password failed"
-msgstr ""
+msgstr "Det gick inte att ta bort det sparade lösenordet"
 
 #: src/ui/components/start_screen.rs:252
 msgid "Default database"
-msgstr ""
+msgstr "Standarddatabas"
 
 #: src/ui/components/start_screen.rs:267
 msgid "Rename connection"
-msgstr ""
+msgstr "Byt namn på anslutning"
 
 #: src/ui/components/start_screen.rs:273
 msgid "Remove connection"
-msgstr ""
+msgstr "Ta bort anslutning"
 
 #: src/ui/components/start_screen.rs:328
 msgid "Rename Connection"
-msgstr ""
+msgstr "Byt namn på anslutning"
 
 #: src/ui/components/start_screen.rs:329
 msgid "Choose a new name for this connection."
-msgstr ""
+msgstr "Välj ett nytt namn för den här anslutningen."
 
 #: src/ui/components/start_screen.rs:361
 msgid "Remove Connection"
-msgstr ""
+msgstr "Ta bort anslutning"
 
 #: src/ui/components/start_screen.rs:364
 msgid "Remove the saved connection"
-msgstr ""
+msgstr "Ta bort den sparade anslutningen"
 
 #: src/ui/components/start_screen.rs:370
 msgid "Remove"
-msgstr ""
+msgstr "Ta bort"
 
 #: src/ui/components/sidebar.rs:96
 msgid "Search objects"
-msgstr ""
+msgstr "Sök efter objekt"
 
 #: src/ui/components/sidebar.rs:122
 msgid "No objects match your search."
-msgstr ""
+msgstr "Inga objekt matchar sökningen."
 
 #: src/ui/components/sidebar.rs:175
 msgid "Loading schema..."
-msgstr ""
+msgstr "Läser in schema…"
 
 #: src/ui/components/sidebar.rs:186 src/ui/components/sidebar.rs:409
 #: src/ui/components/sidebar.rs:423
 msgid "No tables or views found"
-msgstr ""
+msgstr "Inga tabeller eller vyer hittades"
 
 #: src/ui/components/sidebar.rs:394
 msgid "Loading schema"
-msgstr ""
+msgstr "Läser in schema"
 
 #: src/ui/components/sidebar.rs:396
 msgid "No objects available"
-msgstr ""
+msgstr "Inga objekt är tillgängliga"
 
 #: src/ui/components/sidebar.rs:405
 msgid "Fetching tables and views for the current connection."
-msgstr ""
+msgstr "Hämtar tabeller och vyer för den aktuella anslutningen."
 
 #: src/ui/components/sidebar.rs:408
 msgid "Connect to PostgreSQL to browse database objects."
-msgstr ""
+msgstr "Anslut till PostgreSQL för att bläddra bland databasobjekt."
 
 #: src/ui/components/sidebar.rs:411
 msgid "The selected database does not currently expose tables or views."
-msgstr ""
+msgstr "Den valda databasen visar inga tabeller eller vyer just nu."
 
 #: src/ui/components/sidebar.rs:554
 msgid "Scripts"
-msgstr ""
+msgstr "Skript"
 
 #: src/ui/components/sidebar.rs:558 src/ui/components/table_structure.rs:403
 msgid "Rename..."
-msgstr ""
+msgstr "Byt namn…"
 
 #: src/ui/components/sidebar.rs:563
 msgid "Truncate..."
-msgstr ""
+msgstr "Töm…"
 
 #: src/ui/components/sidebar.rs:566
 msgid "Delete..."
-msgstr ""
+msgstr "Ta bort…"
 
 #: src/ui/components/sidebar.rs:575
 msgid "CREATE Script"
-msgstr ""
+msgstr "CREATE-skript"
 
 #: src/ui/components/sidebar.rs:579
 msgid "SELECT Script"
-msgstr ""
+msgstr "SELECT-skript"
 
 #: src/ui/components/sidebar.rs:583
 msgid "INSERT Script"
-msgstr ""
+msgstr "INSERT-skript"
 
 #: src/ui/components/sidebar.rs:587
 msgid "UPDATE Script"
-msgstr ""
+msgstr "UPDATE-skript"
 
 #: src/ui/components/sidebar.rs:591
 msgid "DELETE Script"
-msgstr ""
+msgstr "DELETE-skript"
 
 #: src/ui/components/sidebar.rs:599
 msgid "Copy Table Name"
-msgstr ""
+msgstr "Kopiera tabellnamn"
 
 #: src/ui/components/sidebar.rs:600
 msgid "Copy Qualified Table Name"
-msgstr ""
+msgstr "Kopiera fullständigt tabellnamn"
 
 #: src/ui/components/sidebar.rs:601
 msgid "Copy View Name"
-msgstr ""
+msgstr "Kopiera vynamn"
 
 #: src/ui/components/sidebar.rs:602
 msgid "Copy Qualified View Name"
-msgstr ""
+msgstr "Kopiera fullständigt vynamn"
 
 #: src/ui/components/sidebar.rs:608
 msgid "Table name copied."
-msgstr ""
+msgstr "Tabellnamnet kopierades."
 
 #: src/ui/components/sidebar.rs:609
 msgid "Qualified table name copied."
-msgstr ""
+msgstr "Det fullständiga tabellnamnet kopierades."
 
 #: src/ui/components/sidebar.rs:610
 msgid "View name copied."
-msgstr ""
+msgstr "Vynamnet kopierades."
 
 #: src/ui/components/sidebar.rs:611
 msgid "Qualified view name copied."
-msgstr ""
+msgstr "Det fullständiga vynamnet kopierades."
 
 #: src/ui/components/editor.rs:136
 msgid "Query History"
-msgstr ""
+msgstr "Frågehistorik"
 
 #: src/ui/components/editor.rs:140
 msgid "History"
-msgstr ""
+msgstr "Historik"
 
 #: src/ui/components/editor.rs:220
 #: src/ui/components/table_browser/filters.rs:440
 msgid "Clear"
-msgstr ""
+msgstr "Rensa"
 
 #: src/ui/components/editor.rs:233
 #: src/ui/components/table_browser/cell_editor.rs:99
 #: src/ui/components/table_browser/filters.rs:444
 msgid "Apply"
-msgstr ""
+msgstr "Verkställ"
 
 #: src/ui/components/editor.rs:249
 msgid "Selection will be executed"
-msgstr ""
+msgstr "Markeringen kommer att köras"
 
 #: src/ui/components/editor.rs:259
 msgid "Execute selection or statement"
-msgstr ""
+msgstr "Kör markeringen eller satsen"
 
 #: src/ui/components/editor.rs:263
 msgid "Execute"
-msgstr ""
+msgstr "Kör"
 
 #: src/ui/components/editor.rs:437
 msgid "No query history yet."
-msgstr ""
+msgstr "Ingen frågehistorik ännu."
 
 #: src/ui/components/editor.rs:542
 msgid "Unknown time"
-msgstr ""
+msgstr "Okänd tid"
 
 #: src/ui/components/results.rs:263 src/ui/components/results.rs:296
 msgid "Run a query to see results"
-msgstr ""
+msgstr "Kör en fråga för att se resultat"
 
 #: src/ui/components/results.rs:267 src/ui/components/results.rs:298
 msgid "Run a query"
-msgstr ""
+msgstr "Kör en fråga"
 
 #: src/ui/components/results.rs:268 src/ui/components/results.rs:300
 msgid "Results will appear here after execution."
-msgstr ""
+msgstr "Resultaten visas här när frågan har körts."
 
 #: src/ui/components/results.rs:307
 msgid "Running query..."
-msgstr ""
+msgstr "Kör fråga…"
 
 #: src/ui/components/results.rs:309
 msgid "Running query"
-msgstr ""
+msgstr "Kör fråga"
 
 #: src/ui/components/results.rs:311
 msgid "Waiting for PostgreSQL to return results."
-msgstr ""
+msgstr "Väntar på resultat från PostgreSQL."
 
 #: src/ui/components/results.rs:320
 msgid "Query cancelled"
-msgstr ""
+msgstr "Frågan avbröts"
 
 #: src/ui/components/results.rs:321
 msgid "The query was cancelled."
-msgstr ""
+msgstr "Frågan avbröts."
 
 #: src/ui/components/results.rs:340 src/ui/components/table_browser.rs:1226
 msgid "Cell copied."
-msgstr ""
+msgstr "Cellen kopierades."
 
 #: src/ui/components/results.rs:351 src/ui/components/table_browser.rs:1237
 msgid "Row copied."
-msgstr ""
+msgstr "Raden kopierades."
 
 #: src/ui/components/results.rs:362 src/ui/components/table_browser.rs:1248
 msgid "Column copied."
-msgstr ""
+msgstr "Kolumnen kopierades."
 
 #: src/ui/components/results.rs:371
 msgid "Results copied."
-msgstr ""
+msgstr "Resultaten kopierades."
 
 #: src/ui/components/results.rs:383 src/ui/components/results.rs:489
 msgid "Query returned no rows."
-msgstr ""
+msgstr "Frågan returnerade inga rader."
 
 #: src/ui/components/results.rs:385
 msgid "Query returned no columns."
-msgstr ""
+msgstr "Frågan returnerade inga kolumner."
 
 #: src/ui/components/results.rs:391
 msgid "The statement returned rows, but there are no columns to display."
-msgstr ""
+msgstr "Satsen returnerade rader, men det finns inga kolumner att visa."
 
 #: src/ui/components/results.rs:406
 #, rust-format
 msgid "{rows} row affected"
 msgid_plural "{rows} rows affected"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "{rows} rad påverkades"
+msgstr[1] "{rows} rader påverkades"
 
 #: src/ui/components/results.rs:408
 msgid "The statement completed successfully."
-msgstr ""
+msgstr "Satsen slutfördes."
 
 #. Translators: Query result row count. The limit suffix is "+" when the result was limited, for example "1000+ rows".
 #: src/ui/components/results.rs:496
 #, rust-format
 msgid "{rows}{limit_suffix} row"
 msgid_plural "{rows}{limit_suffix} rows"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "{rows}{limit_suffix} rad"
+msgstr[1] "{rows}{limit_suffix} rader"
 
 #: src/ui/components/results.rs:674 src/ui/components/table_browser.rs:1847
 msgid "Copy Cell"
-msgstr ""
+msgstr "Kopiera cell"
 
 #: src/ui/components/results.rs:675 src/ui/components/table_browser.rs:1848
 msgid "Copy Row"
-msgstr ""
+msgstr "Kopiera rad"
 
 #: src/ui/components/results.rs:676 src/ui/components/table_browser.rs:1849
 msgid "Copy Column"
-msgstr ""
+msgstr "Kopiera kolumn"
 
 #: src/ui/components/results.rs:678
 msgid "Copy Displayed Results"
-msgstr ""
+msgstr "Kopiera visade resultat"
 
 #: src/ui/components/results.rs:681 src/ui/components/table_browser.rs:1854
 msgid "Export CSV..."
-msgstr ""
+msgstr "Exportera CSV…"
 
 #: src/ui/components/table_browser.rs:359 src/ui/components/table_view.rs:193
 msgid "Show or edit filters"
-msgstr ""
+msgstr "Visa eller redigera filter"
 
 #: src/ui/components/table_browser.rs:401
 #: src/ui/components/table_browser/refresh.rs:77
 msgid "Refresh failed. Displayed rows may be stale."
-msgstr ""
+msgstr "Uppdateringen misslyckades. De visade raderna kan vara inaktuella."
 
 #: src/ui/components/table_browser.rs:490
 #: src/ui/components/table_browser/editing.rs:295
 msgid "Commit"
-msgstr ""
+msgstr "Bekräfta"
 
 #: src/ui/components/table_browser.rs:512
 msgid "First page"
-msgstr ""
+msgstr "Första sidan"
 
 #: src/ui/components/table_browser.rs:522
 msgid "Previous page"
-msgstr ""
+msgstr "Föregående sida"
 
 #: src/ui/components/table_browser.rs:556
 msgid "Next page"
-msgstr ""
+msgstr "Nästa sida"
 
 #: src/ui/components/table_browser.rs:566
 msgid "Last page"
-msgstr ""
+msgstr "Sista sidan"
 
 #: src/ui/components/table_browser.rs:578
 msgid "Rows"
-msgstr ""
+msgstr "Rader"
 
 #: src/ui/components/table_browser.rs:586
 msgid "Rows per page"
-msgstr ""
+msgstr "Rader per sida"
 
 #: src/ui/components/table_browser.rs:686
 msgid "Select a table"
-msgstr ""
+msgstr "Välj en tabell"
 
 #: src/ui/components/table_browser.rs:688
 msgid "Choose a table or view from the sidebar to browse its rows."
-msgstr ""
+msgstr "Välj en tabell eller vy i sidopanelen för att bläddra bland dess rader."
 
 #: src/ui/components/table_browser.rs:965
 #, rust-format
@@ -1424,717 +1465,752 @@ msgid ""
 "Row {row} was changed or deleted by another transaction. No changes were "
 "saved. Discard and reload before editing again."
 msgstr ""
+"Rad {row} ändrades eller togs bort av en annan transaktion. Inga ändringar "
+"sparades. Kasta ändringarna och läs in tabellen igen innan du redigerar."
 
 #: src/ui/components/table_browser.rs:970
 msgid ""
 "The connection was lost while confirming the transaction. The changes may "
 "already be saved. Do not retry; discard and reload to check the database."
 msgstr ""
+"Anslutningen bröts när transaktionen bekräftades. Ändringarna kan redan ha "
+"sparats. Försök inte igen. Kasta ändringarna och läs in tabellen för att "
+"kontrollera databasen."
 
 #: src/ui/components/table_browser.rs:974
 msgid ""
 "The changes could not be saved. All updates were rolled back. Correct the "
 "values and try again."
 msgstr ""
+"Det gick inte att spara ändringarna. Alla uppdateringar återställdes. "
+"Korrigera värdena och försök igen."
 
 #: src/ui/components/table_browser.rs:1161
 msgid "Loading table failed"
-msgstr ""
+msgstr "Det gick inte att läsa in tabellen"
 
 #: src/ui/components/table_browser.rs:1191
 msgid "Loading last page failed"
-msgstr ""
+msgstr "Det gick inte att läsa in sista sidan"
 
 #: src/ui/components/table_browser.rs:1257
 msgid "Page copied."
-msgstr ""
+msgstr "Sidan kopierades."
 
 #: src/ui/components/table_browser.rs:1335
 msgid "Row inserted."
-msgstr ""
+msgstr "Raden infogades."
 
 #: src/ui/components/table_browser.rs:1336
 msgid "Row duplicated."
-msgstr ""
+msgstr "Raden duplicerades."
 
 #: src/ui/components/table_browser.rs:1375
 msgid "Row deleted."
-msgstr ""
+msgstr "Raden togs bort."
 
 #: src/ui/components/table_browser.rs:1387
 msgid "Deleting row failed"
-msgstr ""
+msgstr "Det gick inte att ta bort raden"
 
 #: src/ui/components/table_browser.rs:1610
 msgid "Filter cannot be applied"
-msgstr ""
+msgstr "Det går inte att använda filtret"
 
 #: src/ui/components/table_browser.rs:1625
 msgid "Table Browser"
-msgstr ""
+msgstr "Tabellbläddrare"
 
 #: src/ui/components/table_browser.rs:1635 src/ui/components/table_view.rs:687
 msgid "View"
-msgstr ""
+msgstr "Vy"
 
 #: src/ui/components/table_browser.rs:1643
 msgid "Filters"
-msgstr ""
+msgstr "Filter"
 
 #: src/ui/components/table_browser.rs:1645
 #, rust-format
 msgid "Filters ({count})"
-msgstr ""
+msgstr "Filter ({count})"
 
 #: src/ui/components/table_browser.rs:1659
 msgid "No rows"
-msgstr ""
+msgstr "Inga rader"
 
 #: src/ui/components/table_browser.rs:1665
 #, rust-format
 msgid "{first}-{last} rows"
-msgstr ""
+msgstr "Rader {first}–{last}"
 
 #: src/ui/components/table_browser.rs:1839
 msgid "Edit Value"
-msgstr ""
+msgstr "Redigera värde"
 
 #: src/ui/components/table_browser.rs:1841
 #: src/ui/components/table_browser/insert_row.rs:251
 msgid "Duplicate Row"
-msgstr ""
+msgstr "Duplicera rad"
 
 #: src/ui/components/table_browser.rs:1851
 msgid "Copy Displayed Page"
-msgstr ""
+msgstr "Kopiera visad sida"
 
 #: src/ui/components/table_browser.rs:1858
 msgid "Delete Row..."
-msgstr ""
+msgstr "Ta bort rad…"
 
 #: src/ui/components/table_browser/cell_editor.rs:40
 #: src/ui/components/table_browser/filters.rs:314
 #: src/ui/components/table_browser/insert_row.rs:389
 #: src/ui/components/table_browser/insert_row.rs:630
 msgid "Value"
-msgstr ""
+msgstr "Värde"
 
 #: src/ui/components/table_browser/cell_editor.rs:49
 msgid ""
 "Use Set NULL to store a database NULL. Empty text is saved as empty text."
 msgstr ""
+"Använd alternativet Ange NULL för att lagra databasens NULL-värde. Tom text "
+"sparas som tom text."
 
 #: src/ui/components/table_browser/cell_editor.rs:51
 msgid "This column is not nullable."
-msgstr ""
+msgstr "Den här kolumnen tillåter inte NULL."
 
 #: src/ui/components/table_browser/cell_editor.rs:94
 msgid "Set NULL"
-msgstr ""
+msgstr "Ange NULL"
 
 #: src/ui/components/table_browser/delete_row.rs:25
 msgid "Delete Row?"
-msgstr ""
+msgstr "Ta bort raden?"
 
 #: src/ui/components/table_browser/delete_row.rs:26
 msgid "This will permanently delete the selected row."
-msgstr ""
+msgstr "Den valda raden tas bort permanent."
 
 #: src/ui/components/table_browser/editing.rs:59
 msgid ""
 "The database may have committed these changes. Do not retry. Discard and "
 "reload to check the database before editing again."
 msgstr ""
+"Databasen kan ha genomfört ändringarna. Försök inte igen. Kasta ändringarna "
+"och läs in tabellen för att kontrollera databasen innan du redigerar igen."
 
 #: src/ui/components/table_browser/editing.rs:65
 #, rust-format
 msgid "Changed cells: {cells}; affected rows: {rows}"
-msgstr ""
+msgstr "Ändrade celler: {cells}; påverkade rader: {rows}"
 
 #: src/ui/components/table_browser/editing.rs:132
 msgid "Commit or discard pending edits before continuing."
-msgstr ""
+msgstr "Bekräfta eller kasta väntande ändringar innan du fortsätter."
 
 #: src/ui/components/table_browser/editing.rs:167
 msgid "The table is no longer available. Discard and reload before editing."
 msgstr ""
+"Tabellen är inte längre tillgänglig. Kasta ändringarna och läs in tabellen "
+"innan du redigerar."
 
 #: src/ui/components/table_browser/editing.rs:185
 msgid ""
 "The original row version is unavailable. Discard and reload before editing."
 msgstr ""
+"Den ursprungliga radversionen är inte tillgänglig. Kasta ändringarna och läs "
+"in tabellen igen innan du redigerar."
 
 #: src/ui/components/table_browser/editing.rs:283
 msgid "Commit the changes to the database, discard them, or cancel closing."
-msgstr ""
+msgstr "Bekräfta ändringarna i databasen, kasta dem eller avbryt stängningen."
 
 #: src/ui/components/table_browser/editing.rs:287
 msgid "Commit pending edits?"
-msgstr ""
+msgstr "Bekräfta väntande ändringar?"
 
 #: src/ui/components/table_browser/editing.rs:360
 #: src/ui/components/table_browser/editing.rs:378
 msgid "Cell cannot be edited"
-msgstr ""
+msgstr "Cellen kan inte redigeras"
 
 #: src/ui/components/table_browser/editing.rs:360
 msgid ""
 "This row has no usable version for safe editing. Reload the table and check "
 "its permissions and row-level security policy."
 msgstr ""
+"Den här raden saknar en användbar version för säker redigering. Läs in "
+"tabellen igen och kontrollera dess behörigheter och säkerhetsprincip för "
+"rader."
 
 #: src/ui/components/table_browser/editing.rs:484
 msgid "Only tables can be edited."
-msgstr ""
+msgstr "Endast tabeller kan redigeras."
 
 #: src/ui/components/table_browser/editing.rs:488
 msgid "The selected cell is no longer available."
-msgstr ""
+msgstr "Den valda cellen är inte längre tillgänglig."
 
 #: src/ui/components/table_browser/editing.rs:492
 msgid "This column type is not editable yet."
-msgstr ""
+msgstr "Den här kolumntypen kan inte redigeras ännu."
 
 #: src/ui/components/table_browser/editing.rs:496
 msgid "Editing requires a primary key."
-msgstr ""
+msgstr "Redigering kräver en primärnyckel."
 
 #: src/ui/components/table_browser/filters.rs:52
 msgid "Load the table before adding filters."
-msgstr ""
+msgstr "Läs in tabellen innan du lägger till filter."
 
 #: src/ui/components/table_browser/filters.rs:57
 msgid "This table has no filterable columns."
-msgstr ""
+msgstr "Den här tabellen har inga kolumner som kan filtreras."
 
 #: src/ui/components/table_browser/filters.rs:64
 msgid "No filters applied."
-msgstr ""
+msgstr "Inga filter har angetts."
 
 #: src/ui/components/table_browser/filters.rs:86
 msgid "Missing custom SQL filter"
-msgstr ""
+msgstr "Eget SQL-filter saknas"
 
 #: src/ui/components/table_browser/filters.rs:100
 msgid "Missing value for filter"
-msgstr ""
+msgstr "Filtervärde saknas"
 
 #: src/ui/components/table_browser/filters.rs:239
 msgid "Remove filter"
-msgstr ""
+msgstr "Ta bort filter"
 
 #: src/ui/components/table_browser/filters.rs:344
 msgid "SQL expression"
-msgstr ""
+msgstr "SQL-uttryck"
 
 #: src/ui/components/table_browser/filters.rs:437
 msgid "Add Filter"
-msgstr ""
+msgstr "Lägg till filter"
 
 #: src/ui/components/table_browser/filters.rs:607
 msgid "Custom SQL"
-msgstr ""
+msgstr "Egen SQL"
 
 #: src/ui/components/table_browser/insert_row.rs:84
 #: src/ui/components/table_browser/insert_row.rs:112
 msgid "Duplicating row failed"
-msgstr ""
+msgstr "Det gick inte att duplicera raden"
 
 #: src/ui/components/table_browser/insert_row.rs:85
 msgid "This row contains values that cannot be duplicated safely."
-msgstr ""
+msgstr "Raden innehåller värden som inte kan dupliceras på ett säkert sätt."
 
 #: src/ui/components/table_browser/insert_row.rs:111
 msgid "Inserting row failed"
-msgstr ""
+msgstr "Det gick inte att infoga raden"
 
 #: src/ui/components/table_browser/insert_row.rs:118
 msgid "The submitted row is no longer valid."
-msgstr ""
+msgstr "Den inskickade raden är inte längre giltig."
 
 #: src/ui/components/table_browser/insert_row.rs:246
 #, rust-format
 msgid "Inserting row into {name} failed"
-msgstr ""
+msgstr "Det gick inte att infoga en rad i {name}"
 
 #: src/ui/components/table_browser/insert_row.rs:248
 #, rust-format
 msgid "Duplicating row into {name} failed"
-msgstr ""
+msgstr "Det gick inte att duplicera en rad i {name}"
 
 #: src/ui/components/table_browser/insert_row.rs:250
 #: src/ui/components/table_view.rs:156
 msgid "Insert Row"
-msgstr ""
+msgstr "Infoga rad"
 
 #: src/ui/components/table_browser/insert_row.rs:255
 msgid ""
 "Enter values for the new row. Columns can also use DEFAULT or NULL when "
 "available."
 msgstr ""
+"Ange värden för den nya raden. Kolumner kan även använda DEFAULT eller NULL "
+"när det är tillåtet."
 
 #: src/ui/components/table_browser/insert_row.rs:258
 msgid "Review the copied values before inserting the duplicate row."
-msgstr ""
+msgstr "Granska de kopierade värdena innan du infogar den duplicerade raden."
 
 #: src/ui/components/table_browser/insert_row.rs:262
 msgid "Insert"
-msgstr ""
+msgstr "Infoga"
 
 #: src/ui/components/table_browser/insert_row.rs:263
 msgid "Duplicate"
-msgstr ""
+msgstr "Duplicera"
 
 #: src/ui/components/table_browser/insert_row.rs:392
 msgid "NULL"
-msgstr ""
+msgstr "NULL"
 
 #: src/ui/components/table_browser/insert_row.rs:396
 #: src/ui/components/table_structure/columns.rs:83
 msgid "Default"
-msgstr ""
+msgstr "Standard"
 
 #: src/ui/components/table_browser/insert_row.rs:430
 msgid "Skipped"
-msgstr ""
+msgstr "Hoppades över"
 
 #: src/ui/components/table_browser/insert_row.rs:597
 msgid "Required"
-msgstr ""
+msgstr "Obligatoriskt"
 
 #: src/ui/components/table_browser/insert_row.rs:599
 msgid "Default or NULL allowed"
-msgstr ""
+msgstr "DEFAULT eller NULL tillåts"
 
 #: src/ui/components/table_browser/insert_row.rs:601
 msgid "Default allowed"
-msgstr ""
+msgstr "DEFAULT tillåts"
 
 #: src/ui/components/table_browser/insert_row.rs:603
 msgid "NULL allowed"
-msgstr ""
+msgstr "NULL tillåts"
 
 #: src/ui/components/table_browser/insert_row.rs:611
 msgid "Required column with unsupported type"
-msgstr ""
+msgstr "Obligatorisk kolumn med en typ som inte stöds"
 
 #: src/ui/components/table_browser/insert_row.rs:614
 msgid "Generated column"
-msgstr ""
+msgstr "Genererad kolumn"
 
 #: src/ui/components/table_browser/insert_row.rs:617
 msgid "Identity column"
-msgstr ""
+msgstr "Identitetskolumn"
 
 #: src/ui/components/table_browser/insert_row.rs:620
 msgid "Unsupported column type"
-msgstr ""
+msgstr "Kolumntypen stöds inte"
 
 #: src/ui/components/table_browser/insert_row.rs:623
 msgid "Read-only column"
-msgstr ""
+msgstr "Skrivskyddad kolumn"
 
 #: src/ui/components/table_browser/insert_row.rs:628
 msgid "Required value"
-msgstr ""
+msgstr "Obligatoriskt värde"
 
 #: src/ui/components/table_browser/loading.rs:52
 msgid "Loading rows"
-msgstr ""
+msgstr "Läser in rader"
 
 #: src/ui/components/table_browser/loading.rs:53
 msgid "Fetching the selected page from PostgreSQL."
-msgstr ""
+msgstr "Hämtar den valda sidan från PostgreSQL."
 
 #: src/ui/components/table_browser/loading.rs:84
 #: src/ui/components/table_browser/loading.rs:129
 #: src/ui/components/table_structure.rs:321
 msgid "Loading cancelled"
-msgstr ""
+msgstr "Inläsningen avbröts"
 
 #: src/ui/components/table_browser/loading.rs:153
 #, rust-format
 msgid ""
 "The table {name} could not be found. It may have been renamed or dropped."
-msgstr ""
+msgstr "Tabellen {name} hittades inte. Den kan ha bytt namn eller tagits bort."
 
 #: src/ui/components/table_browser/loading.rs:157
 #, rust-format
 msgid ""
 "The view {name} could not be found. It may have been renamed or dropped."
-msgstr ""
+msgstr "Vyn {name} hittades inte. Den kan ha bytt namn eller tagits bort."
 
 #: src/ui/components/table_browser/refresh.rs:40
 msgid "Automatic refresh paused: tab hidden or window minimized"
-msgstr ""
+msgstr "Automatisk uppdatering pausad: fliken är dold eller fönstret minimerat"
 
 #: src/ui/components/table_browser/refresh.rs:42
 msgid "Automatic refresh paused: disconnected"
-msgstr ""
+msgstr "Automatisk uppdatering pausad: frånkopplad"
 
 #: src/ui/components/table_browser/refresh.rs:44
 msgid "Automatic refresh paused: commit or discard pending edits"
-msgstr ""
+msgstr "Automatisk uppdatering pausad: bekräfta eller kasta väntande ändringar"
 
 #: src/ui/components/table_browser/refresh.rs:46
 msgid "Automatic refresh paused: tab is closing"
-msgstr ""
+msgstr "Automatisk uppdatering pausad: fliken håller på att stängas"
 
 #: src/ui/components/table_browser/refresh.rs:48
 msgid "Automatic refresh paused: close the editor, menu, or dialog"
 msgstr ""
+"Automatisk uppdatering pausad: stäng redigeraren, menyn eller dialogrutan"
 
 #: src/ui/components/table_browser/refresh.rs:50
 msgid "Automatic refresh paused: database operation in progress"
-msgstr ""
+msgstr "Automatisk uppdatering pausad: en databasåtgärd pågår"
 
 #: src/ui/components/table_browser/refresh.rs:52
 msgid "Automatic refresh paused: no page loaded"
-msgstr ""
+msgstr "Automatisk uppdatering pausad: ingen sida har lästs in"
 
 #: src/ui/components/table_browser/refresh.rs:64
 msgid "Refreshing rows..."
-msgstr ""
+msgstr "Uppdaterar rader…"
 
 #: src/ui/components/table_browser/refresh.rs:67
 #, rust-format
 msgid "Refresh every {seconds} seconds"
-msgstr ""
+msgstr "Uppdateringsintervall: {seconds} sekunder"
 
 #: src/ui/components/table_browser/refresh.rs:71
 msgid "Refresh rows (automatic refresh is off)"
-msgstr ""
+msgstr "Uppdatera rader (automatisk uppdatering är av)"
 
 #: src/ui/components/table_browser/refresh.rs:198
 msgid ""
 "The table structure changed. Clear filters or sorting and refresh again."
 msgstr ""
+"Tabellstrukturen har ändrats. Rensa filtren eller sorteringen och uppdatera "
+"igen."
 
 #: src/ui/components/table_structure.rs:146 src/ui/components/table_view.rs:331
 msgid "Structure"
-msgstr ""
+msgstr "Struktur"
 
 #: src/ui/components/table_structure.rs:147
 msgid "Open a table to inspect its columns."
-msgstr ""
+msgstr "Öppna en tabell för att granska dess kolumner."
 
 #: src/ui/components/table_structure.rs:210
 msgid "Loading structure failed"
-msgstr ""
+msgstr "Det gick inte att läsa in strukturen"
 
 #: src/ui/components/table_structure.rs:300
 msgid "Loading structure"
-msgstr ""
+msgstr "Läser in struktur"
 
 #: src/ui/components/table_structure.rs:301
 msgid "Fetching table structure from PostgreSQL."
-msgstr ""
+msgstr "Hämtar tabellstrukturen från PostgreSQL."
 
 #: src/ui/components/table_structure.rs:402
 msgid "Copy Name"
-msgstr ""
+msgstr "Kopiera namn"
 
 #: src/ui/components/table_structure.rs:404
 msgid "Drop..."
-msgstr ""
+msgstr "Ta bort…"
 
 #: src/ui/components/table_structure.rs:410
 msgid "Column name copied."
-msgstr ""
+msgstr "Kolumnnamnet kopierades."
 
 #: src/ui/components/table_structure.rs:411
 msgid "Index name copied."
-msgstr ""
+msgstr "Indexnamnet kopierades."
 
 #: src/ui/components/table_structure.rs:412
 msgid "Constraint name copied."
-msgstr ""
+msgstr "Begränsningsnamnet kopierades."
 
 #: src/ui/components/table_structure.rs:413
 msgid "Foreign key name copied."
-msgstr ""
+msgstr "Namnet på den främmande nyckeln kopierades."
 
 #: src/ui/components/table_structure.rs:414
 msgid "Trigger name copied."
-msgstr ""
+msgstr "Triggernamnet kopierades."
 
 #: src/ui/components/table_structure/columns.rs:19
 msgid "Columns"
-msgstr ""
+msgstr "Kolumner"
 
 #: src/ui/components/table_structure/columns.rs:68
 msgid "Nullable"
-msgstr ""
+msgstr "Tillåter NULL"
 
 #: src/ui/components/table_structure/columns.rs:71
 msgid "Yes"
-msgstr ""
+msgstr "Ja"
 
 #: src/ui/components/table_structure/columns.rs:73
 msgid "No"
-msgstr ""
+msgstr "Nej"
 
 #: src/ui/components/table_structure/columns.rs:92
 msgid "Key"
-msgstr ""
+msgstr "Nyckel"
 
 #: src/ui/components/table_structure/columns.rs:206
 msgid "Generated"
-msgstr ""
+msgstr "Genererad"
 
 #: src/ui/components/table_structure/columns.rs:214
 #: src/ui/components/table_structure/sections.rs:254
 msgid "Primary"
-msgstr ""
+msgstr "Primär"
 
 #: src/ui/components/table_structure/sections.rs:21
 msgid "Indexes"
-msgstr ""
+msgstr "Index"
 
 #: src/ui/components/table_structure/sections.rs:22
 msgid "No indexes"
-msgstr ""
+msgstr "Inga index"
 
 #: src/ui/components/table_structure/sections.rs:48
 msgid "Constraints"
-msgstr ""
+msgstr "Begränsningar"
 
 #: src/ui/components/table_structure/sections.rs:50
 msgid "No constraints"
-msgstr ""
+msgstr "Inga begränsningar"
 
 #: src/ui/components/table_structure/sections.rs:72
 msgid "Foreign Keys"
-msgstr ""
+msgstr "Främmande nycklar"
 
 #: src/ui/components/table_structure/sections.rs:75
 msgid "No foreign keys"
-msgstr ""
+msgstr "Inga främmande nycklar"
 
 #: src/ui/components/table_structure/sections.rs:99
 msgid "Triggers"
-msgstr ""
+msgstr "Triggers"
 
 #: src/ui/components/table_structure/sections.rs:100
 msgid "No triggers"
-msgstr ""
+msgstr "Inga triggers"
 
 #. Translators: Section heading with an item count, for example "Columns (3)".
 #: src/ui/components/table_structure/sections.rs:236
 #, rust-format
 msgid "{title} ({count})"
-msgstr ""
+msgstr "{title} ({count})"
 
 #: src/ui/components/table_structure/sections.rs:256
 msgid "Unique"
-msgstr ""
+msgstr "Unik"
 
 #: src/ui/components/table_structure/sections.rs:260
 msgid "Invalid"
-msgstr ""
+msgstr "Ogiltig"
 
 #: src/ui/components/table_structure/sections.rs:264
 msgid "Partial"
-msgstr ""
+msgstr "Partiell"
 
 #: src/ui/components/table_structure/sections.rs:274
 msgid "Not validated"
-msgstr ""
+msgstr "Inte validerad"
 
 #: src/ui/components/table_structure/sections.rs:287
 msgid "Deferred"
-msgstr ""
+msgstr "Uppskjuten"
 
 #: src/ui/components/table_structure/sections.rs:288
 msgid "Deferrable"
-msgstr ""
+msgstr "Kan skjutas upp"
 
 #: src/ui/components/table_view.rs:169
 msgid "Duplicate selected row"
-msgstr ""
+msgstr "Duplicera vald rad"
 
 #: src/ui/components/table_view.rs:180
 msgid "Delete selected row"
-msgstr ""
+msgstr "Ta bort vald rad"
 
 #: src/ui/components/table_view.rs:217 src/ui/components/table_view.rs:238
 msgid "Automatic Refresh"
-msgstr ""
+msgstr "Automatisk uppdatering"
 
 #: src/ui/components/table_view.rs:219
 msgid "Refresh"
-msgstr ""
+msgstr "Uppdatera"
 
 #: src/ui/components/table_view.rs:249
 msgid "Interval (seconds)"
-msgstr ""
+msgstr "Intervall (sekunder)"
 
 #: src/ui/components/table_view.rs:327
 msgid "Content"
-msgstr ""
+msgstr "Innehåll"
 
 #: data/io.github.anil_e.Codd.desktop.in:11
 msgid "PostgreSQL;SQL;Database;Query;GNOME;"
-msgstr ""
+msgstr "PostgreSQL;SQL;Databas;Fråga;GNOME;"
 
 #: data/io.github.anil_e.Codd.metainfo.xml.in:10
 msgid ""
 "Codd is a lightweight PostgreSQL query app for GNOME built with Rust, GTK4, "
 "and libadwaita."
 msgstr ""
+"Codd är en lättviktig PostgreSQL-frågeapp för GNOME, byggd med Rust, GTK4 "
+"och libadwaita."
 
 #: data/io.github.anil_e.Codd.metainfo.xml.in:14
 msgid ""
 "It focuses on saved connections, database browsing, SQL execution, and "
 "native result previews without trying to become a multi-database suite."
 msgstr ""
+"Fokus ligger på sparade anslutningar, databasbläddring, SQL-körning och "
+"inbyggda resultatförhandsvisningar, utan ambitionen att bli en app för flera "
+"databassystem."
 
 #: data/io.github.anil_e.Codd.metainfo.xml.in:25
 msgid "Anil Erdogan"
-msgstr ""
+msgstr "Anil Erdogan"
 
 #: data/io.github.anil_e.Codd.metainfo.xml.in:37
 msgid "Run SQL queries with syntax highlighting and result previews"
-msgstr ""
+msgstr "Kör SQL-frågor med syntaxmarkering och förhandsvisning av resultat"
 
 #: data/io.github.anil_e.Codd.metainfo.xml.in:41
 msgid "Browse PostgreSQL table data with pagination and filters"
-msgstr ""
+msgstr "Bläddra bland PostgreSQL-tabeller med sidindelning och filter"
 
 #: data/io.github.anil_e.Codd.metainfo.xml.in:45
 msgid ""
 "Edit multiple cells and rows, then commit all changes in one transaction"
 msgstr ""
+"Redigera flera celler och rader och bekräfta sedan alla ändringar i en "
+"transaktion"
 
 #: data/io.github.anil_e.Codd.metainfo.xml.in:49
 msgid ""
 "Insert new table rows with defaults, NULL values and PostgreSQL type "
 "validation"
 msgstr ""
+"Infoga nya tabellrader med standardvärden, NULL-värden och PostgreSQL-"
+"typkontroll"
 
 #: data/io.github.anil_e.Codd.metainfo.xml.in:53
 msgid ""
 "Inspect table columns, data types, nullability, defaults and primary keys"
 msgstr ""
+"Granska tabellkolumner, datatyper, om NULL tillåts, standardvärden och "
+"primärnycklar"
 
 #: data/io.github.anil_e.Codd.metainfo.xml.in:57
 msgid ""
 "Review indexes, constraints, foreign keys and triggers in the structure view"
 msgstr ""
+"Granska index, begränsningar, främmande nycklar och triggers i strukturvyn"
 
 #: data/io.github.anil_e.Codd.metainfo.xml.in:61
 msgid "Edit table structure from native context menus"
-msgstr ""
+msgstr "Redigera tabellstrukturen via inbyggda snabbmenyer"
 
 #: data/io.github.anil_e.Codd.metainfo.xml.in:65
 msgid "Use table actions like rename, truncate and delete"
-msgstr ""
+msgstr "Använd tabellåtgärder som att byta namn, tömma och ta bort"
 
 #: data/io.github.anil_e.Codd.metainfo.xml.in:69
 msgid "Manage saved PostgreSQL connections"
-msgstr ""
+msgstr "Hantera sparade PostgreSQL-anslutningar"
 
 #: data/ui/shortcuts-dialog.ui:6
 msgctxt "shortcut window"
 msgid "General"
-msgstr ""
+msgstr "Allmänt"
 
 #: data/ui/shortcuts-dialog.ui:9
 msgctxt "shortcut window"
 msgid "Keyboard Shortcuts"
-msgstr ""
+msgstr "Kortkommandon"
 
 #: data/ui/shortcuts-dialog.ui:15
 msgctxt "shortcut window"
 msgid "New Window"
-msgstr ""
+msgstr "Nytt fönster"
 
 #: data/ui/shortcuts-dialog.ui:21
 msgctxt "shortcut window"
 msgid "Quit"
-msgstr ""
+msgstr "Avsluta"
 
 #: data/ui/shortcuts-dialog.ui:29
 msgctxt "shortcut window"
 msgid "Navigation"
-msgstr ""
+msgstr "Navigering"
 
 #: data/ui/shortcuts-dialog.ui:32
 msgctxt "shortcut window"
 msgid "Search Database Objects"
-msgstr ""
+msgstr "Sök efter databasobjekt"
 
 #: data/ui/shortcuts-dialog.ui:38
 msgctxt "shortcut window"
 msgid "Refresh Database Objects"
-msgstr ""
+msgstr "Uppdatera databasobjekt"
 
 #: data/ui/shortcuts-dialog.ui:46
 msgctxt "shortcut window"
 msgid "Table Browser"
-msgstr ""
+msgstr "Tabellbläddrare"
 
 #: data/ui/shortcuts-dialog.ui:49
 msgctxt "shortcut window"
 msgid "Refresh Table or View"
-msgstr ""
+msgstr "Uppdatera tabell eller vy"
 
 #: data/ui/shortcuts-dialog.ui:55
 msgctxt "shortcut window"
 msgid "Delete Selected Row"
-msgstr ""
+msgstr "Ta bort vald rad"
 
 #: data/ui/shortcuts-dialog.ui:63
 msgctxt "shortcut window"
 msgid "Tabs"
-msgstr ""
+msgstr "Flikar"
 
 #: data/ui/shortcuts-dialog.ui:66
 msgctxt "shortcut window"
 msgid "New Query Tab"
-msgstr ""
+msgstr "Ny SQL-flik"
 
 #: data/ui/shortcuts-dialog.ui:72
 msgctxt "shortcut window"
 msgid "Close Current Tab"
-msgstr ""
+msgstr "Stäng aktuell flik"
 
 #: data/ui/shortcuts-dialog.ui:80
 msgctxt "shortcut window"
 msgid "Query"
-msgstr ""
+msgstr "Fråga"
 
 #: data/ui/shortcuts-dialog.ui:83
 msgctxt "shortcut window"
 msgid "Open SQL Files"
-msgstr ""
+msgstr "Öppna SQL-filer"
 
 #: data/ui/shortcuts-dialog.ui:89
 msgctxt "shortcut window"
 msgid "Save SQL File"
-msgstr ""
+msgstr "Spara SQL-fil"
 
 #: data/ui/shortcuts-dialog.ui:95
 msgctxt "shortcut window"
 msgid "Save SQL File As"
-msgstr ""
+msgstr "Spara SQL-fil som"
 
 #: data/ui/shortcuts-dialog.ui:101
 msgctxt "shortcut window"
 msgid "Execute"
-msgstr ""
+msgstr "Kör"
 
 #: data/ui/shortcuts-dialog.ui:107
 msgctxt "shortcut window"
 msgid "Cancel Running Query"
-msgstr ""
+msgstr "Avbryt frågekörning"
 
 #: data/ui/shortcuts-dialog.ui:113
 msgctxt "shortcut window"
 msgid "Focus SQL Editor"
-msgstr ""
+msgstr "Fokusera SQL-redigeraren"
 
 #: data/ui/shortcuts-dialog.ui:119
 msgctxt "shortcut window"
 msgid "Show Suggestions"
-msgstr ""
+msgstr "Visa förslag"
