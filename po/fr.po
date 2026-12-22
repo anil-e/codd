@@ -8,15 +8,15 @@ msgstr ""
 "Project-Id-Version: codd\n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: 2026-10-25 16:18+0100\n"
-"PO-Revision-Date: 2026-10-18 10:51+0000\n"
-"Last-Translator: xiorcale <xiorcale@users.noreply.hosted.weblate.org>\n"
+"PO-Revision-Date: 2026-12-22 08:33+0000\n"
+"Last-Translator: Arka Khorchidian <arkakhorchidianbrand@gmail.com>\n"
 "Language-Team: French <https://hosted.weblate.org/projects/codd/ui/fr/>\n"
 "Language: fr\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=n > 1;\n"
-"X-Generator: Weblate 2026.11.dev0\n"
+"X-Generator: Weblate 2027.1.0.dev0\n"
 
 #: src/menus.rs:11
 msgid "_New Connection"
@@ -692,21 +692,23 @@ msgstr ""
 
 #: src/window_content/structure_actions.rs:407
 msgid "Dropping with CASCADE failed"
-msgstr ""
+msgstr "La suppression avec CASCADE a échoué"
 
 #: src/window_content/structure_actions.rs:409
 msgid "Dropping failed"
-msgstr ""
+msgstr "La suppression a échoué"
 
 #: src/window_content/structure_actions.rs:432
 msgid "Drop with CASCADE"
-msgstr ""
+msgstr "Supprimer avec CASCADE"
 
 #: src/window_content/structure_actions.rs:471
 msgid ""
 "This may also drop dependent views, constraints, indexes, or other database "
 "objects. This cannot be undone."
 msgstr ""
+"Cela peut aussi supprimer les vues, contraintes, index ou autres objets de "
+"base de données dépendants. Cette action est irréversible."
 
 #: src/window_content/tabs.rs:90 src/ui/components/sidebar.rs:535
 msgid "Open in New Tab"
@@ -714,11 +716,11 @@ msgstr ""
 
 #: src/window_content/tabs.rs:96
 msgid "Close Other Tabs"
-msgstr ""
+msgstr "Fermer les autres onglets"
 
 #: src/window_content/tabs.rs:100
 msgid "Close All"
-msgstr ""
+msgstr "Tout fermer"
 
 #: src/window_content/tabs.rs:549
 msgid ""
@@ -735,15 +737,15 @@ msgstr ""
 #: src/ui/components/table_browser.rs:1634 src/ui/components/table_view.rs:665
 #: src/ui/components/table_view.rs:686
 msgid "Table"
-msgstr ""
+msgstr "Table"
 
 #: src/window_content/tabs.rs:754
 msgid "Select the tab to load this table."
-msgstr ""
+msgstr "Sélectionnez l'onglet pour charger cette table."
 
 #: src/window_content/tabs.rs:1080
 msgid "Query"
-msgstr ""
+msgstr "Requête"
 
 #: src/models/connection.rs:84 src/ui/components/connection_dialog.rs:203
 msgid "Password"
@@ -759,15 +761,15 @@ msgstr ""
 
 #: src/models/connection.rs:161
 msgid "Connection name is required."
-msgstr ""
+msgstr "Le nom de la connexion est requis."
 
 #: src/models/connection.rs:165
 msgid "Host is required."
-msgstr ""
+msgstr "L'hôte est requis."
 
 #: src/models/connection.rs:170
 msgid "Port must be a number between 1 and 65535."
-msgstr ""
+msgstr "Le port doit être un nombre entre 1 et 65535."
 
 #: src/models/connection.rs:173
 msgid "Default database is required."
