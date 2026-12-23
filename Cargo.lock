@@ -189,9 +189,9 @@ dependencies = [
 
 [[package]]
 name = "banshee_lexer"
-version = "0.2.10"
+version = "0.2.11"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "5fb4f1ba323445da92e039d38d05d919d9ecdaa819494c3a20ddafc4bd45e48b"
+checksum = "aa1ddeea8a0ac38dcbd331ebfa4dd264cd2f94e00b583c099b6f75028fba1af5"
 dependencies = [
  "banshee_syntax",
  "text-size",
@@ -199,9 +199,9 @@ dependencies = [
 
 [[package]]
 name = "banshee_syntax"
-version = "0.2.10"
+version = "0.2.11"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "ab28fde13897e9dde49caf45841d55f768d7e457f7ca4a7cb9e10442ea6d9894"
+checksum = "a26c4626221408f2da1658407b06594349c7c7b1fc100b70352dd6e0cc5aac9b"
 dependencies = [
  "cstree",
  "phf",
