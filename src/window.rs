@@ -13,23 +13,24 @@ use crate::app_window::{
     AppWindow as ExtraAppWindow, AppWindowInit, AppWindowMsg as ExtraAppWindowMsg, AppWindowOutput,
 };
 use crate::config::{APP_ID, RESOURCE_PREFIX};
+use crate::deep_link::{self, DeepLink};
 use crate::settings;
 use crate::window_actions::{self, WindowAction};
 use crate::window_content::{WindowContent, WindowContentMsg, WindowContentOutput};
 
 thread_local! {
-    static OPEN_FILES: RefCell<(Option<Sender<AppWindowMsg>>, Vec<gio::File>)> = const {
+    static OPEN_LOCATIONS: RefCell<(Option<Sender<AppWindowMsg>>, Vec<gio::File>)> = const {
         RefCell::new((None, Vec::new()))
     };
 }
 
-pub fn open_sql_files(files: Vec<gio::File>) {
-    OPEN_FILES.with(|routing| {
+pub fn open_locations(locations: Vec<gio::File>) {
+    OPEN_LOCATIONS.with(|routing| {
         let mut routing = routing.borrow_mut();
         if let Some(sender) = &routing.0 {
-            let _ = sender.send(AppWindowMsg::OpenSqlFileLocations(files));
+            let _ = sender.send(AppWindowMsg::OpenLocations(locations));
         } else {
-            routing.1.extend(files);
+            routing.1.extend(locations);
         }
     });
 }
@@ -163,7 +164,7 @@ pub struct AppWindow {
 #[derive(Debug)]
 pub enum AppWindowMsg {
     OpenSqlFiles,
-    OpenSqlFileLocations(Vec<gio::File>),
+    OpenLocations(Vec<gio::File>),
     SaveSqlFile,
     SaveSqlFileAs,
     RequestClose(u64),
@@ -253,13 +254,11 @@ impl Component for AppWindow {
         });
         setup_app_actions(&sender);
 
-        OPEN_FILES.with(|routing| {
+        OPEN_LOCATIONS.with(|routing| {
             let mut routing = routing.borrow_mut();
             routing.0 = Some(sender.input_sender().clone());
             if !routing.1.is_empty() {
-                sender.input(AppWindowMsg::OpenSqlFileLocations(std::mem::take(
-                    &mut routing.1,
-                )));
+                sender.input(AppWindowMsg::OpenLocations(std::mem::take(&mut routing.1)));
             }
         });
 
@@ -272,24 +271,12 @@ impl Component for AppWindow {
                 self.reopen_primary(root);
                 self.content.emit(WindowContentMsg::OpenSqlFiles);
             }
-            AppWindowMsg::OpenSqlFileLocations(files)
+            AppWindowMsg::OpenLocations(locations)
                 if !self.close.quitting && !self.close.quit_requested =>
             {
-                let active = relm4::main_adw_application().active_window();
-                if let Some(window) = self.windows.values().find(|window| {
-                    active
-                        .as_ref()
-                        .is_some_and(|active| active == window.widget())
-                }) {
-                    window.emit(ExtraAppWindowMsg::OpenSqlFileLocations(files));
-                } else {
-                    self.reopen_primary(root);
-                    root.present();
-                    self.content
-                        .emit(WindowContentMsg::OpenSqlFileLocations(files));
-                }
+                self.open_external_locations(locations, root, &sender);
             }
-            AppWindowMsg::OpenSqlFiles | AppWindowMsg::OpenSqlFileLocations(_) => {}
+            AppWindowMsg::OpenSqlFiles | AppWindowMsg::OpenLocations(_) => {}
             AppWindowMsg::SaveSqlFile if !self.close.quitting && !self.close.quit_requested => {
                 self.content.emit(WindowContentMsg::SaveSqlFile)
             }
@@ -392,7 +379,7 @@ impl Component for AppWindow {
                     if self.primary_hidden && self.windows.is_empty() {
                         self.reopen_primary(root);
                     } else {
-                        self.spawn_window(&sender);
+                        self.spawn_window(&sender, None);
                     }
                 }
             }
@@ -622,12 +609,78 @@ impl AppWindow {
         }
     }
 
-    fn spawn_window(&mut self, sender: &ComponentSender<Self>) {
+    fn open_external_locations(
+        &mut self,
+        locations: Vec<gio::File>,
+        root: &adw::ApplicationWindow,
+        sender: &ComponentSender<Self>,
+    ) {
+        let app = relm4::main_adw_application();
+        let mut use_primary = !root.is_visible() && !self.close.windows.contains_key(&0);
+        let (links, files): (Vec<_>, Vec<_>) = locations
+            .into_iter()
+            .partition(|location| location.has_uri_scheme(deep_link::SCHEME));
+
+        if !files.is_empty() {
+            let active = app.active_window();
+            if let Some(window) = self.windows.values().find(|window| {
+                active
+                    .as_ref()
+                    .is_some_and(|active| active == window.widget())
+            }) {
+                window.emit(ExtraAppWindowMsg::OpenSqlFileLocations(files));
+            } else {
+                self.reopen_primary(root);
+                root.present();
+                self.content
+                    .emit(WindowContentMsg::OpenSqlFileLocations(files));
+            }
+        }
+
+        let mut invalid = false;
+        for location in links {
+            let Some(link) = DeepLink::parse(&location.uri()) else {
+                invalid = true;
+                continue;
+            };
+            if use_primary {
+                use_primary = false;
+                self.reopen_primary(root);
+                root.present();
+                self.content.emit(WindowContentMsg::PrefillConnection(link));
+            } else {
+                self.spawn_window(sender, Some(link));
+            }
+        }
+
+        if invalid {
+            let parent = app
+                .active_window()
+                .filter(|window| window.is_visible())
+                .unwrap_or_else(|| {
+                    self.reopen_primary(root);
+                    root.present();
+                    root.clone().upcast()
+                });
+            let dialog = adw::AlertDialog::builder()
+                .heading(gettext("Invalid Connection Link"))
+                .body(gettext("Use a valid codd:// link"))
+                .close_response("close")
+                .build();
+            dialog.add_response("close", &gettext("Close"));
+            dialog.present(Some(&parent));
+        }
+    }
+
+    fn spawn_window(&mut self, sender: &ComponentSender<Self>, connection_link: Option<DeepLink>) {
         let id = self.next_window_id;
         self.next_window_id = self.next_window_id.wrapping_add(1);
 
         let window = ExtraAppWindow::builder()
-            .launch(AppWindowInit { id })
+            .launch(AppWindowInit {
+                id,
+                connection_link,
+            })
             .forward(sender.input_sender(), |output| match output {
                 AppWindowOutput::CloseRequested(id) => AppWindowMsg::RequestClose(id),
                 AppWindowOutput::ClosePrepared(id) => AppWindowMsg::ClosePrepared(id, 0),
