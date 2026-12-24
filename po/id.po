@@ -476,7 +476,7 @@ msgid ""
 "Remove all rows from {table}?\n"
 "This cannot be undone."
 msgstr ""
-"Hapus semua baris dari {tabel}?\n"
+"Hapus semua baris dari {table}?\n"
 "Aksi ini tidak dapat dibatalkan setelahnya."
 
 #: src/window_content/object_actions.rs:400
@@ -513,7 +513,7 @@ msgstr "Nama objek basis data terubah."
 #: src/window_content/object_actions.rs:422
 #, rust-format
 msgid "Table truncated: {table}"
-msgstr "Tabel terpenggal: {tabel}"
+msgstr "Tabel terpenggal: {table}"
 
 #: src/window_content/object_actions.rs:424
 msgid "Database object deleted."

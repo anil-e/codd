@@ -81,6 +81,18 @@
   </supports>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="0.19.0" date="2026-12-24">
+      <description translate="no">
+        <p>This release adds a viewer for JSON and JSONB values in query results and the table browser.</p>
+
+        <ul>
+          <li>Switch between a collapsible tree and formatted JSON with syntax highlighting. Use Ctrl+F to search either view.</li>
+          <li>Give saved connections a color to tell them apart in the connection list and database switcher.</li>
+          <li>Edit and save connection settings without connecting to the server.</li>
+          <li>Codd is now available in Swedish. The French, German and Indonesian translations were updated.</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.18.0" date="2026-12-10">
       <description translate="no">
         <p>This release adds foreign key navigation and a record picker to the table browser.</p>
