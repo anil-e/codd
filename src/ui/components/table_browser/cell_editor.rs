@@ -31,11 +31,16 @@ pub(super) fn cell_dialog(
 ) -> adw::Dialog {
     let references = references.filter(|(_, keys)| !keys.is_empty());
     let title = gettext("Edit Value");
+    let json = column.is_json();
 
     let dialog = adw::Dialog::builder()
         .title(&title)
-        .content_width(480)
-        .content_height(if references.is_some() { 560 } else { -1 })
+        .content_width(if json { 720 } else { 480 })
+        .content_height(if json || references.is_some() {
+            560
+        } else {
+            -1
+        })
         .can_close(false)
         .build();
 
@@ -64,24 +69,48 @@ pub(super) fn cell_dialog(
         gettext("Value")
     };
 
-    let value_label = gtk::Label::builder()
-        .label(&label)
-        .xalign(0.0)
-        .hexpand(true)
-        .wrap(true)
-        .build();
-
     let value_header = gtk::Box::new(gtk::Orientation::Horizontal, 8);
-    value_header.append(&value_label);
     content.append(&value_header);
 
-    let editor = ValueInput::append(&content, column, cell);
+    let initial_json = json.then(|| {
+        let value = if cell.is_null { "" } else { &cell.value };
+        crate::models::json::pretty(value).into_owned()
+    });
+
+    let editor = if let Some(value) = &initial_json {
+        ValueInput::Text(crate::ui::components::json_viewer::append(
+            &dialog,
+            &content,
+            &value_header,
+            value,
+            &column.name,
+            true,
+        ))
+    } else {
+        let value_label = gtk::Label::builder()
+            .label(&label)
+            .xalign(0.0)
+            .hexpand(true)
+            .wrap(true)
+            .build();
+
+        value_header.append(&value_label);
+        let editor = ValueInput::append(&content, column, cell);
+        value_label.set_mnemonic_widget(Some(editor.field()));
+        editor
+            .field()
+            .update_property(&[gtk::accessible::Property::Label(&label)]);
+        editor
+    };
+
     let field = editor.field();
-    value_label.set_mnemonic_widget(Some(field));
-    field.update_property(&[gtk::accessible::Property::Label(&label)]);
 
     let value_hint = gtk::Label::builder()
-        .label(if column.is_nullable {
+        .label(if json && cell.is_null {
+            gettext("Value (currently NULL)")
+        } else if json {
+            gettext("Edit the value in JSON view.")
+        } else if column.is_nullable {
             gettext("Use Set NULL to store a database NULL. Empty text is saved as empty text.")
         } else {
             gettext("This column is not nullable.")
@@ -162,11 +191,19 @@ pub(super) fn cell_dialog(
     dialog.set_child(Some(&toolbar));
     dialog.set_focus(Some(field));
 
-    apply.connect_clicked(move |_| {
-        if let Some(value) = editor.value() {
-            submit(CellEditValue::Manual(Some(value)));
+    apply.connect_clicked(glib::clone!(
+        #[weak]
+        dialog,
+        move |_| {
+            if let Some(value) = editor.value() {
+                if initial_json.as_ref() == Some(&value) {
+                    dialog.close();
+                } else {
+                    submit(CellEditValue::Manual(Some(value)));
+                }
+            }
         }
-    });
+    ));
 
     cancel.connect_clicked(glib::clone!(
         #[weak]
@@ -177,7 +214,11 @@ pub(super) fn cell_dialog(
     ));
 
     let escape = gtk::ShortcutController::new();
-    escape.set_propagation_phase(gtk::PropagationPhase::Capture);
+    escape.set_propagation_phase(if json {
+        gtk::PropagationPhase::Bubble
+    } else {
+        gtk::PropagationPhase::Capture
+    });
 
     escape.add_shortcut(gtk::Shortcut::new(
         gtk::ShortcutTrigger::parse_string("Escape"),

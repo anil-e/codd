@@ -375,15 +375,6 @@ impl TableBrowser {
             return;
         };
 
-        if page
-            .row_versions
-            .get(row_index)
-            .is_none_or(String::is_empty)
-        {
-            self.show_warning(root, &gettext("Cell cannot be edited"), &gettext("This row has no usable version for safe editing. Reload the table and check its permissions and row-level security policy."));
-            return;
-        }
-
         let Some(original) = page
             .rows
             .get(row_index)
@@ -397,7 +388,29 @@ impl TableBrowser {
             .get(&(row_index, column_index))
             .unwrap_or(original);
 
-        if let Err(error) = validate_editable_cell(&page.object, &page.columns, column_index) {
+        let editable = validate_editable_cell(&page.object, &page.columns, column_index);
+        let has_version = page
+            .row_versions
+            .get(row_index)
+            .is_some_and(|version| !version.is_empty());
+
+        if column.is_json() && (!has_version || editable.is_err()) {
+            let dialog = crate::ui::components::cell_dialog::show_table_cell_dialog(
+                root,
+                cell,
+                Some(&column.name),
+            );
+
+            self.track_cell_dialog(dialog, sender);
+            return;
+        }
+
+        if !has_version {
+            self.show_warning(root, &gettext("Cell cannot be edited"), &gettext("This row has no usable version for safe editing. Reload the table and check its permissions and row-level security policy."));
+            return;
+        }
+
+        if let Err(error) = editable {
             self.show_warning(root, &gettext("Cell cannot be edited"), &error);
             return;
         }
@@ -428,13 +441,17 @@ impl TableBrowser {
             }));
         });
 
+        dialog.present(Some(root));
+        self.track_cell_dialog(dialog, sender);
+    }
+
+    fn track_cell_dialog(&mut self, dialog: adw::Dialog, sender: &ComponentSender<Self>) {
         let input = sender.input_sender().clone();
 
         dialog.connect_closed(move |dialog| {
             let _ = input.send(TableBrowserMsg::CellEditorClosed(dialog.downgrade()));
         });
 
-        dialog.present(Some(root));
         self.edit_dialog = Some(dialog);
     }
 

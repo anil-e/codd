@@ -1098,8 +1098,68 @@ msgstr ""
 msgid "CSV Files"
 msgstr ""
 
-#: src/ui/components/cell_dialog.rs:29 src/ui/components/cell_dialog.rs:41
+#: src/ui/components/cell_dialog.rs:37
 msgid "Cell value"
+msgstr ""
+
+#: src/ui/components/json_viewer.rs:25
+msgid "Tree"
+msgstr ""
+
+#: src/ui/components/json_viewer.rs:67
+msgid "Format JSON"
+msgstr ""
+
+#: src/ui/components/json_viewer.rs:73 src/ui/components/json_viewer.rs:83
+msgid "Search JSON"
+msgstr ""
+
+#: src/ui/components/json_viewer.rs:80
+msgid "Copy Path"
+msgstr ""
+
+#: src/ui/components/json_viewer.rs:156
+msgid "Path copied."
+msgstr ""
+
+#: src/ui/components/json_viewer.rs:424
+msgid "Copy JSON Path"
+msgstr ""
+
+#: src/ui/components/json_viewer.rs:425
+msgid "Copy PostgreSQL Expression"
+msgstr ""
+
+#: src/ui/components/json_viewer.rs:98
+msgid "Previous Match"
+msgstr ""
+
+#: src/ui/components/json_viewer.rs:99
+msgid "Next Match"
+msgstr ""
+
+#: src/ui/components/json_viewer.rs:157 src/ui/components/json_viewer.rs:338
+msgid "No matches"
+msgstr ""
+
+#: src/ui/components/json_viewer.rs:273 src/ui/components/json_viewer.rs:339
+msgid "Invalid JSON"
+msgstr ""
+
+#: src/ui/components/json_viewer.rs:340
+msgid "Could not display the JSON tree."
+msgstr ""
+
+#: src/ui/components/json_viewer.rs:422
+msgid "Object"
+msgstr ""
+
+#: src/ui/components/json_viewer.rs:423
+msgid "Array"
+msgstr ""
+
+#: src/ui/components/json_viewer.rs:449
+msgid "JSON Tree"
 msgstr ""
 
 #: src/ui/components/database_selector.rs:45
@@ -1586,6 +1646,10 @@ msgstr ""
 
 #: src/ui/components/table_browser/cell_editor.rs:61
 msgid "Value (currently NULL)"
+msgstr ""
+
+#: src/ui/components/table_browser/cell_editor.rs:108
+msgid "Edit the value in JSON view."
 msgstr ""
 
 #: src/ui/components/table_browser/cell_editor.rs:63

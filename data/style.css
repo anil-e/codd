@@ -335,6 +335,11 @@ columnview.query-results-table listview row:hover {
 .cell-type-text                 { color: #004f9e; }
 .cell-type-text.cell-dark       { color: #8be9fd; }
 
+.json-string  { color: oklab(from var(--accent-blue) var(--standalone-color-oklab)); }
+.json-number  { color: oklab(from var(--accent-purple) var(--standalone-color-oklab)); }
+.json-boolean { color: oklab(from var(--accent-green) var(--standalone-color-oklab)); }
+.json-null    { color: oklab(from var(--accent-orange) var(--standalone-color-oklab)); }
+
 .table-cell-pending {
   background-color: alpha(@warning_color, 0.15);
 }

@@ -6,6 +6,7 @@ pub mod csv_export_dialog;
 pub mod database_selector;
 pub mod editor;
 pub mod editor_completion;
+mod json_viewer;
 pub mod results;
 pub mod sidebar;
 pub mod start_screen;

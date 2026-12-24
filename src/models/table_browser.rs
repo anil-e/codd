@@ -51,6 +51,10 @@ pub struct TableColumn {
 }
 
 impl TableColumn {
+    pub fn is_json(&self) -> bool {
+        self.type_group == ColumnTypeGroup::Json && !self.is_array
+    }
+
     pub fn is_editable(&self) -> bool {
         !self.is_primary_key
             && !self.is_identity

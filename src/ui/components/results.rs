@@ -11,7 +11,7 @@ use relm4::prelude::*;
 use std::cell::Cell;
 use std::rc::Rc;
 
-use crate::ui::components::cell_dialog::show_cell_value_dialog;
+use crate::ui::components::cell_dialog::{connect_enter, preview, show_cell_value_dialog};
 
 pub struct QueryResults {
     status_text: String,
@@ -63,6 +63,10 @@ pub enum QueryResultsMsg {
     Loading,
     Cancelled,
     RowLimitChanged(usize),
+    ViewCell {
+        row_index: usize,
+        column_index: usize,
+    },
     CopyCell {
         row_index: usize,
         column_index: usize,
@@ -286,7 +290,7 @@ impl Component for QueryResults {
         widgets: &mut Self::Widgets,
         msg: Self::Input,
         sender: ComponentSender<Self>,
-        _root: &Self::Root,
+        root: &Self::Root,
     ) {
         match msg {
             QueryResultsMsg::Clear => {
@@ -326,6 +330,20 @@ impl Component for QueryResults {
                     row_limit.clamp(MIN_QUERY_RESULT_ROW_LIMIT, MAX_QUERY_RESULT_ROW_LIMIT);
                 let _ = sender.output(QueryResultsOutput::RowLimitChanged(self.row_limit));
                 self.update_view(widgets, sender);
+                return;
+            }
+
+            QueryResultsMsg::ViewCell {
+                row_index,
+                column_index,
+            } => {
+                if let Some(result) = &self.result
+                    && let Some((value, json)) = result.cell_detail(row_index, column_index)
+                {
+                    let column = result.columns.get(column_index).filter(|_| json);
+                    show_cell_value_dialog(root, value, column.map(String::as_str));
+                }
+
                 return;
             }
 
@@ -420,7 +438,7 @@ impl Component for QueryResults {
             }
         }
 
-        self.render_table();
+        self.render_table(&sender);
         set_results_stack_child(widgets, self.result.is_some());
         self.update_view(widgets, sender);
     }
@@ -506,7 +524,7 @@ fn has_displayable_result(result: &QueryResult) -> bool {
 }
 
 impl QueryResults {
-    fn render_table(&mut self) {
+    fn render_table(&mut self, sender: &ComponentSender<Self>) {
         let Some(result) = self.result.clone() else {
             self.table_rows.remove_all();
             clear_columns(&self.table_view);
@@ -514,7 +532,7 @@ impl QueryResults {
             return;
         };
 
-        self.sync_columns(&result);
+        self.sync_columns(&result, sender);
         self.table_rows.remove_all();
         for (index, row) in result.rows.iter().enumerate() {
             self.table_rows
@@ -525,7 +543,7 @@ impl QueryResults {
         }
     }
 
-    fn sync_columns(&mut self, result: &QueryResult) {
+    fn sync_columns(&mut self, result: &QueryResult, sender: &ComponentSender<Self>) {
         if self.rendered_columns == result.columns {
             return;
         }
@@ -534,7 +552,13 @@ impl QueryResults {
         self.rendered_columns.clone_from(&result.columns);
 
         for (index, column) in result.columns.iter().enumerate() {
-            let factory = cell_factory(index, self.copy_popover.clone(), self.copy_target.clone());
+            let factory = cell_factory(
+                index,
+                self.copy_popover.clone(),
+                self.copy_target.clone(),
+                sender.input_sender().clone(),
+            );
+
             let view_column = gtk::ColumnViewColumn::new(Some(column), Some(factory));
             view_column.set_resizable(true);
             view_column.set_expand(index < 3);
@@ -557,6 +581,7 @@ fn cell_factory(
     column_index: usize,
     copy_popover: gtk::PopoverMenu,
     copy_target: Rc<Cell<Option<CopyTarget>>>,
+    input: relm4::Sender<QueryResultsMsg>,
 ) -> gtk::SignalListItemFactory {
     let factory = gtk::SignalListItemFactory::new();
 
@@ -573,7 +598,7 @@ fn cell_factory(
 
         let label = gtk::Label::builder()
             .xalign(0.0)
-            .focusable(false)
+            .focusable(true)
             .selectable(false)
             .ellipsize(gtk::pango::EllipsizeMode::End)
             .single_line_mode(true)
@@ -588,7 +613,7 @@ fn cell_factory(
 
         label.add_controller({
             let gesture = gtk::GestureClick::new();
-            let clicked_item = list_item.clone();
+            let clicked_item = list_item.downgrade();
             gesture.set_button(gtk::gdk::BUTTON_SECONDARY);
             gesture.set_propagation_phase(gtk::PropagationPhase::Capture);
             gesture.connect_pressed(move |gesture, _, x, y| {
@@ -601,7 +626,7 @@ fn cell_factory(
 
                 gesture.set_state(gtk::EventSequenceState::Claimed);
 
-                if let Some(item) = clicked_item.item()
+                if let Some(item) = clicked_item.upgrade().and_then(|item| item.item())
                     && let Ok(row) = item.downcast::<glib::BoxedAnyObject>()
                 {
                     let row = row.borrow::<ResultRow>();
@@ -615,17 +640,33 @@ fn cell_factory(
             gesture
         });
 
+        let open = {
+            let input = input.clone();
+            let item = list_item.downgrade();
+
+            move || {
+                if let Some(row) = item
+                    .upgrade()
+                    .and_then(|item| item.item())
+                    .and_downcast::<glib::BoxedAnyObject>()
+                {
+                    let _ = input.send(QueryResultsMsg::ViewCell {
+                        row_index: row.borrow::<ResultRow>().index,
+                        column_index,
+                    });
+                }
+            }
+        };
+
+        connect_enter(&label, open.clone());
+
         label.add_controller({
             let gesture = gtk::GestureClick::new();
             gesture.set_button(gtk::gdk::BUTTON_PRIMARY);
             gesture.connect_pressed(move |gesture, press_count, _, _| {
-                if press_count == 2
-                    && let Some(widget) = gesture.widget()
-                    && let Ok(label) = widget.downcast::<gtk::Label>()
-                    && let Some(full_value) = label.tooltip_text()
-                {
+                if press_count == 2 {
                     gesture.set_state(gtk::EventSequenceState::Claimed);
-                    show_cell_value_dialog(&label, &full_value);
+                    open();
                 }
             });
             gesture
@@ -650,8 +691,8 @@ fn cell_factory(
 
         let row = row.borrow::<ResultRow>();
         let value = row.cells.get(column_index).map_or("", String::as_str);
-        label.set_label(&display_cell_value(value, false));
-        label.set_tooltip_text(Some(value));
+        label.set_label(&preview(value, 80));
+        label.set_tooltip_text(Some(&preview(value, 2048)));
     });
 
     factory
@@ -726,16 +767,6 @@ fn copy_action_group(
     action_group
 }
 
-fn display_cell_value(value: &str, is_header: bool) -> String {
-    if is_header || value.chars().count() <= 80 {
-        return value.to_string();
-    }
-
-    let mut shortened = value.chars().take(80).collect::<String>();
-    shortened.push_str("...");
-    shortened
-}
-
 #[cfg(test)]
 mod tests {
     use super::{QueryResult, has_displayable_result, result_status_text};
@@ -744,6 +775,7 @@ mod tests {
     fn result_status_keeps_row_count_when_row_limit_was_reached() {
         let result = QueryResult {
             columns: vec!["id".to_string()],
+            json_columns: Vec::new(),
             rows: vec![vec!["1".to_string()], vec!["2".to_string()]],
             row_limit: Some(2),
             row_limit_reached: true,
@@ -756,6 +788,7 @@ mod tests {
     fn result_status_does_not_mark_unlimited_results() {
         let result = QueryResult {
             columns: vec!["id".to_string()],
+            json_columns: Vec::new(),
             rows: vec![vec!["1".to_string()]],
             row_limit: None,
             row_limit_reached: false,
@@ -768,6 +801,7 @@ mod tests {
     fn zero_column_results_are_not_displayed_as_grid() {
         let result = QueryResult {
             columns: Vec::new(),
+            json_columns: Vec::new(),
             rows: vec![Vec::new()],
             row_limit: Some(1_000),
             row_limit_reached: false,

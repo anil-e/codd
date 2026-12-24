@@ -464,6 +464,12 @@ fn append_row_to_result(result: &mut QueryResult, row: &PgRow, value_format: Val
             .iter()
             .map(|column| column.name().to_string())
             .collect();
+
+        result.json_columns = row
+            .columns()
+            .iter()
+            .map(|column| matches!(column.type_info().name(), "JSON" | "JSONB"))
+            .collect();
     }
 
     result.rows.push(
@@ -554,19 +560,15 @@ fn decode_pg_char(row: &PgRow, index: usize) -> String {
 }
 
 fn decode_json(row: &PgRow, index: usize, value_format: ValueFormat) -> String {
-    row.try_get::<serde_json::Value, _>(index).map_or_else(
-        |_| fallback_value_to_string(row, index),
-        |value| json_to_string(&value, value_format),
-    )
+    row.try_get::<sqlx::types::Json<&serde_json::value::RawValue>, _>(index)
+        .map_or_else(
+            |_| fallback_value_to_string(row, index),
+            |value| json_to_string(value.0, value_format),
+        )
 }
 
-fn json_to_string(value: &serde_json::Value, value_format: ValueFormat) -> String {
-    let result = match value_format {
-        ValueFormat::Display => serde_json::to_string_pretty(value),
-        ValueFormat::Export => serde_json::to_string(value),
-    };
-
-    result.unwrap_or_else(|_| value.to_string())
+fn json_to_string(value: &serde_json::value::RawValue, value_format: ValueFormat) -> String {
+    crate::models::json::format_json(value, matches!(value_format, ValueFormat::Display))
 }
 
 fn fallback_value_to_string(row: &PgRow, index: usize) -> String {
@@ -799,23 +801,17 @@ mod tests {
 
     #[test]
     fn display_json_is_pretty_printed() {
-        let value = serde_json::json!({
-            "name": "Ada",
-            "tags": ["sql", "rust"],
-        });
+        let value = serde_json::from_str(r#"{"name":"Ada","tags":["sql","rust"]}"#).unwrap();
 
-        assert!(json_to_string(&value, ValueFormat::Display).contains('\n'));
+        assert!(json_to_string(value, ValueFormat::Display).contains('\n'));
     }
 
     #[test]
     fn exported_json_is_compact() {
-        let value = serde_json::json!({
-            "name": "Ada",
-            "tags": ["sql", "rust"],
-        });
+        let value = serde_json::from_str(r#"{ "name": "Ada", "tags": ["sql", "rust"] }"#).unwrap();
 
         assert_eq!(
-            json_to_string(&value, ValueFormat::Export),
+            json_to_string(value, ValueFormat::Export),
             r#"{"name":"Ada","tags":["sql","rust"]}"#
         );
     }

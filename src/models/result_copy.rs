@@ -101,6 +101,7 @@ mod tests {
     fn result() -> QueryResult {
         QueryResult {
             columns: vec!["id".to_string(), "name".to_string()],
+            json_columns: Vec::new(),
             rows: vec![
                 vec!["1".to_string(), "Ada".to_string()],
                 vec!["2".to_string(), "Grace".to_string()],
@@ -134,6 +135,7 @@ mod tests {
     fn escapes_structural_tsv_characters() {
         let result = QueryResult {
             columns: vec!["id".to_string(), "notes".to_string()],
+            json_columns: Vec::new(),
             rows: vec![vec!["1".to_string(), "line 1\nline\t\"2\"".to_string()]],
             row_limit: None,
             row_limit_reached: false,

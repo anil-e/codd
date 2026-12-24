@@ -1,4 +1,3 @@
-use std::borrow::Cow;
 use std::cell::Cell;
 use std::rc::Rc;
 
@@ -12,7 +11,7 @@ use crate::models::database_object::DatabaseObjectKind;
 use crate::models::table_browser::reference_mapping::reference_columns;
 use crate::models::table_browser::{ColumnTypeGroup, TableCell, TableColumn};
 use crate::models::table_structure::TableForeignKey;
-use crate::ui::components::cell_dialog::show_cell_value_dialog;
+use crate::ui::components::cell_dialog::{connect_enter, preview, show_table_cell_dialog};
 use crate::ui::components::cell_style;
 use crate::ui::components::table_browser::{CopyTarget, TableBrowser, TableBrowserMsg};
 
@@ -20,20 +19,6 @@ use super::sorting::sync_sort_indicator;
 
 const DISPLAY_CHAR_LIMIT: usize = 256;
 const TOOLTIP_CHAR_LIMIT: usize = 2048;
-
-fn truncated(value: &str, limit: usize) -> Cow<'_, str> {
-    match value.char_indices().nth(limit) {
-        Some((end, _)) => {
-            let mut out = String::with_capacity(end + '…'.len_utf8());
-            out.push_str(&value[..end]);
-            out.push('…');
-
-            Cow::Owned(out)
-        }
-
-        None => Cow::Borrowed(value),
-    }
-}
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(super) struct TableBrowserRow {
@@ -69,7 +54,7 @@ pub(super) fn clear_columns(view: &gtk::ColumnView) {
 
 fn cell_factory(
     column_index: usize,
-    type_group: ColumnTypeGroup,
+    column: &TableColumn,
     is_dark: bool,
     can_edit: bool,
     can_duplicate: bool,
@@ -77,6 +62,8 @@ fn cell_factory(
     context: CellFactoryContext,
 ) -> gtk::SignalListItemFactory {
     let factory = gtk::SignalListItemFactory::new();
+    let type_group = column.type_group;
+    let json_column = column.is_json().then(|| column.name.clone());
     let type_class = cell_style::type_group_class(type_group);
     let references = context.references.clone();
     let input = context.sender.input_sender().clone();
@@ -91,7 +78,7 @@ fn cell_factory(
 
         let label = gtk::Label::builder()
             .xalign(0.0)
-            .focusable(false)
+            .focusable(type_group == ColumnTypeGroup::Json)
             .selectable(false)
             .ellipsize(gtk::pango::EllipsizeMode::End)
             .single_line_mode(true)
@@ -108,6 +95,24 @@ fn cell_factory(
             if is_dark {
                 label.add_css_class("cell-dark");
             }
+        }
+
+        if type_group == ColumnTypeGroup::Json {
+            let item = list_item.downgrade();
+            let input = context.sender.input_sender().clone();
+
+            connect_enter(&label, move || {
+                if let Some(row) = item
+                    .upgrade()
+                    .and_then(|item| item.item())
+                    .and_downcast::<glib::BoxedAnyObject>()
+                {
+                    let _ = input.send(TableBrowserMsg::EditCellRequested {
+                        row_index: row.borrow::<TableBrowserRow>().index,
+                        column_index,
+                    });
+                }
+            });
         }
 
         label.add_controller({
@@ -157,6 +162,7 @@ fn cell_factory(
         label.add_controller({
             let gesture = gtk::GestureClick::new();
             let list_item = list_item.clone();
+            let json_column = json_column.clone();
             gesture.set_propagation_phase(gtk::PropagationPhase::Capture);
 
             gesture.connect_pressed(move |gesture, press_count, _, _| {
@@ -176,7 +182,7 @@ fn cell_factory(
                             },
                         );
                     } else if let Some(cell) = row.cells.get(column_index) {
-                        show_cell_value_dialog(&label, &cell.value);
+                        show_table_cell_dialog(&label, cell, json_column.as_deref());
                     }
                 }
             });
@@ -281,8 +287,8 @@ fn cell_factory(
             .get(column_index)
             .map_or("", |cell| cell.value.as_str());
 
-        label.set_label(truncated(value, DISPLAY_CHAR_LIMIT).as_ref());
-        label.set_tooltip_text(Some(truncated(value, TOOLTIP_CHAR_LIMIT).as_ref()));
+        label.set_label(&preview(value, DISPLAY_CHAR_LIMIT));
+        label.set_tooltip_text(Some(&preview(value, TOOLTIP_CHAR_LIMIT)));
     });
 
     factory
@@ -536,7 +542,7 @@ fn sync_columns(
 
         let factory = cell_factory(
             index,
-            column.type_group,
+            column,
             is_dark,
             can_edit,
             can_duplicate,

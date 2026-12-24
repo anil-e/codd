@@ -1151,9 +1151,69 @@ msgstr "CSV speichern"
 msgid "CSV Files"
 msgstr "CSV-Dateien"
 
-#: src/ui/components/cell_dialog.rs:29 src/ui/components/cell_dialog.rs:41
+#: src/ui/components/cell_dialog.rs:37
 msgid "Cell value"
 msgstr "Zellwert"
+
+#: src/ui/components/json_viewer.rs:25
+msgid "Tree"
+msgstr "Baum"
+
+#: src/ui/components/json_viewer.rs:67
+msgid "Format JSON"
+msgstr "JSON formatieren"
+
+#: src/ui/components/json_viewer.rs:73 src/ui/components/json_viewer.rs:83
+msgid "Search JSON"
+msgstr "JSON durchsuchen"
+
+#: src/ui/components/json_viewer.rs:80
+msgid "Copy Path"
+msgstr "Pfad kopieren"
+
+#: src/ui/components/json_viewer.rs:156
+msgid "Path copied."
+msgstr "Pfad kopiert."
+
+#: src/ui/components/json_viewer.rs:424
+msgid "Copy JSON Path"
+msgstr "JSON-Pfad kopieren"
+
+#: src/ui/components/json_viewer.rs:425
+msgid "Copy PostgreSQL Expression"
+msgstr "PostgreSQL-Ausdruck kopieren"
+
+#: src/ui/components/json_viewer.rs:98
+msgid "Previous Match"
+msgstr "Vorheriger Treffer"
+
+#: src/ui/components/json_viewer.rs:99
+msgid "Next Match"
+msgstr "Nächster Treffer"
+
+#: src/ui/components/json_viewer.rs:157 src/ui/components/json_viewer.rs:338
+msgid "No matches"
+msgstr "Keine Treffer"
+
+#: src/ui/components/json_viewer.rs:273 src/ui/components/json_viewer.rs:339
+msgid "Invalid JSON"
+msgstr "Ungültiges JSON"
+
+#: src/ui/components/json_viewer.rs:340
+msgid "Could not display the JSON tree."
+msgstr "Der JSON-Baum konnte nicht angezeigt werden."
+
+#: src/ui/components/json_viewer.rs:422
+msgid "Object"
+msgstr "Objekt"
+
+#: src/ui/components/json_viewer.rs:423
+msgid "Array"
+msgstr "Array"
+
+#: src/ui/components/json_viewer.rs:449
+msgid "JSON Tree"
+msgstr "JSON-Baum"
 
 #: src/ui/components/database_selector.rs:45
 #: data/io.github.anil_e.Codd.desktop.in:3
@@ -1660,8 +1720,13 @@ msgid "Delete Row..."
 msgstr "Zeile löschen..."
 
 #: src/ui/components/table_browser/cell_editor.rs:61
+#: src/ui/components/table_browser/cell_editor.rs:106
 msgid "Value (currently NULL)"
 msgstr "Wert (derzeit NULL)"
+
+#: src/ui/components/table_browser/cell_editor.rs:108
+msgid "Edit the value in JSON view."
+msgstr "Sie können den Wert in der JSON-Ansicht bearbeiten."
 
 #: src/ui/components/table_browser/cell_editor.rs:63
 #: src/ui/components/table_browser/filters.rs:314

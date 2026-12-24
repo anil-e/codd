@@ -128,6 +128,7 @@ mod tests {
     fn escapes_quotes_newlines_and_delimiter() {
         let result = QueryResult {
             columns: vec!["id".to_string(), "notes".to_string()],
+            json_columns: Vec::new(),
             rows: vec![vec!["1".to_string(), "line 1\nline, \"2\"".to_string()]],
             row_limit: None,
             row_limit_reached: false,
@@ -143,6 +144,7 @@ mod tests {
     fn writes_header_for_empty_query_result() {
         let result = QueryResult {
             columns: vec!["id".to_string(), "name".to_string()],
+            json_columns: Vec::new(),
             rows: Vec::new(),
             row_limit: None,
             row_limit_reached: false,
@@ -183,6 +185,7 @@ mod tests {
     fn query_result_fixture() -> QueryResult {
         QueryResult {
             columns: vec!["id".to_string(), "name".to_string()],
+            json_columns: Vec::new(),
             rows: vec![
                 vec!["1".to_string(), "Ada".to_string()],
                 vec!["2".to_string(), "Grace".to_string()],
