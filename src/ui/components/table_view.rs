@@ -157,6 +157,7 @@ impl Component for TableView {
                 gtk::Button {
                     set_icon_name: "list-add-symbolic",
                     set_tooltip_text: Some(&gettext("Insert Row")),
+                    set_valign: gtk::Align::Center,
                     add_css_class: "flat",
                     #[watch]
                     set_visible: model.can_insert_rows(),
@@ -170,6 +171,7 @@ impl Component for TableView {
                 gtk::Button {
                     set_icon_name: "edit-copy-symbolic",
                     set_tooltip_text: Some(&gettext("Duplicate selected row")),
+                    set_valign: gtk::Align::Center,
                     add_css_class: "flat",
                     #[watch]
                     set_visible: model.can_insert_rows() && model.mode == TableViewMode::Content && model.browser_state.can_duplicate,
@@ -181,6 +183,7 @@ impl Component for TableView {
                 gtk::Button {
                     set_icon_name: "user-trash-symbolic",
                     set_tooltip_text: Some(&gettext("Delete selected row")),
+                    set_valign: gtk::Align::Center,
                     add_css_class: "flat",
                     add_css_class: "destructive-action",
                     #[watch]
@@ -195,6 +198,7 @@ impl Component for TableView {
                 gtk::Button {
                     set_tooltip_text: Some(&gettext("Show or edit filters")),
                     set_icon_name: "filter-symbolic",
+                    set_valign: gtk::Align::Center,
                     add_css_class: "flat",
                     #[watch]
                     set_sensitive: model.mode == TableViewMode::Content && !model.browser_state.foreground_busy && !model.browser_state.pending && !model.browser_state.input_locked,
@@ -206,6 +210,7 @@ impl Component for TableView {
                 gtk::Button {
                     set_tooltip_text: Some(&gettext("Export CSV")),
                     set_icon_name: "document-save-symbolic",
+                    set_valign: gtk::Align::Center,
                     add_css_class: "flat",
                     #[watch]
                     set_sensitive: model.mode == TableViewMode::Content && !model.browser_state.foreground_busy && !model.browser_state.pending && !model.browser_state.input_locked,
@@ -218,6 +223,7 @@ impl Component for TableView {
                     set_icon_name: "view-refresh-symbolic",
                     set_action_name: Some("table.refresh"),
                     set_dropdown_tooltip: &gettext("Automatic Refresh"),
+                    set_valign: gtk::Align::Center,
                     #[watch]
                     set_tooltip_text: Some(&if model.auto_refresh_enabled { model.refresh_status.clone() } else { gettext("Refresh") }),
                     add_css_class: "flat",
