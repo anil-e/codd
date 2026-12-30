@@ -1,5 +1,6 @@
 use crate::db;
 use crate::db::postgres::PostgresConnection;
+use crate::deep_link::DeepLink;
 use crate::models::connection::{
     ConnectionColor, ConnectionDetails, ConnectionForm, SavedConnection, SshAuthMethod,
 };
@@ -20,6 +21,7 @@ pub struct ConnectionDialogInit {
 
 pub enum ConnectionDialogRequest {
     Connect(Option<SavedConnection>),
+    Prefill(DeepLink),
     Edit(SavedConnection),
 }
 
@@ -447,15 +449,22 @@ impl Component for ConnectionDialog {
     ) -> ComponentParts<Self> {
         root.set_transient_for(Some(&init.parent_window));
 
-        let (original, is_editing) = match init.request {
-            ConnectionDialogRequest::Connect(connection) => (connection, false),
-            ConnectionDialogRequest::Edit(connection) => (Some(connection), true),
+        let (form, original, is_editing) = match init.request {
+            ConnectionDialogRequest::Connect(connection) => {
+                let form = connection
+                    .as_ref()
+                    .map(ConnectionForm::from_saved)
+                    .unwrap_or_default();
+                (form, connection, false)
+            }
+            ConnectionDialogRequest::Edit(connection) => (
+                ConnectionForm::from_saved(&connection),
+                Some(connection),
+                true,
+            ),
+            ConnectionDialogRequest::Prefill(link) => (link.into_form(), None, false),
         };
 
-        let form = original
-            .as_ref()
-            .map(ConnectionForm::from_saved)
-            .unwrap_or_default();
         let model = ConnectionDialog {
             form,
             original,

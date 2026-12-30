@@ -7,5 +7,5 @@ Icon=io.github.anil_e.Codd
 StartupNotify=true
 Terminal=false
 Categories=Development;Database;GTK;
-MimeType=application/sql;
+MimeType=application/sql;x-scheme-handler/codd;
 Keywords=PostgreSQL;SQL;Database;Query;GNOME;

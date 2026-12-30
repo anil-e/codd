@@ -12,6 +12,7 @@ use std::path::PathBuf;
 use std::rc::Rc;
 
 use crate::db;
+use crate::deep_link::DeepLink;
 use crate::menus;
 use crate::models::completion::CompletionCatalog;
 use crate::models::connection::{ConnectionDetails, SavedConnection};
@@ -147,6 +148,7 @@ pub enum WindowContentMsg {
     Document(documents::DocumentMsg),
     Closing(closing::ClosingMsg),
     OpenConnectionDialog,
+    PrefillConnection(DeepLink),
     ShowStartScreen,
     NewQueryTab,
     SelectQueryTab(u64),
@@ -632,6 +634,9 @@ impl Component for WindowContent {
                         ConnectionDialogRequest::Connect(None),
                     );
                 }
+            }
+            WindowContentMsg::PrefillConnection(link) => {
+                self.open_connection_dialog(root, &sender, ConnectionDialogRequest::Prefill(link));
             }
             WindowContentMsg::StartScreenOutput(StartScreenOutput::NewConnection) => {
                 self.open_connection_dialog(root, &sender, ConnectionDialogRequest::Connect(None));

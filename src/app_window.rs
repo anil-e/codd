@@ -3,12 +3,14 @@ use libadwaita::prelude::*;
 use relm4::gtk::glib;
 use relm4::prelude::*;
 
+use crate::deep_link::DeepLink;
 use crate::settings;
 use crate::window_actions::{self, WindowAction};
 use crate::window_content::{WindowContent, WindowContentMsg, WindowContentOutput};
 
 pub struct AppWindowInit {
     pub id: u64,
+    pub connection_link: Option<DeepLink>,
 }
 
 pub struct AppWindow {
@@ -115,6 +117,12 @@ impl Component for AppWindow {
         });
 
         root.present();
+
+        if let Some(link) = init.connection_link {
+            model
+                .content
+                .emit(WindowContentMsg::PrefillConnection(link));
+        }
 
         ComponentParts { model, widgets }
     }

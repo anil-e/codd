@@ -1,6 +1,7 @@
 mod app_window;
 mod config;
 mod db;
+mod deep_link;
 mod menus;
 mod models;
 mod settings;
@@ -28,14 +29,14 @@ fn main() {
 
     let app = RelmApp::new(APP_ID);
     let application = relm4::main_adw_application();
-    setup_file_open(&application);
+    setup_open(&application);
     ui::style::load();
     app.run::<AppWindow>(());
 }
 
-fn setup_file_open(application: &libadwaita::Application) {
+fn setup_open(application: &libadwaita::Application) {
     application.set_flags(application.flags() | gio::ApplicationFlags::HANDLES_OPEN);
-    application.connect_open(|_, files, _| window::open_sql_files(files.to_vec()));
+    application.connect_open(|_, files, _| window::open_locations(files.to_vec()));
 }
 
 fn setup_gettext() {
